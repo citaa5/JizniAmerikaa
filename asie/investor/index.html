@@ -76,6 +76,13 @@ td.n{text-align:right;font-weight:bold;white-space:nowrap}
 .hod{font-size:4.5em;line-height:1}
 .konec-t{max-width:70vw}
 .pravidlo{background:#fff;border-left:8px solid var(--terakota);padding:1vh 1.5vw;border-radius:6px;font-size:1.15em;max-width:70vw}
+.otazka{background:#fff;border:2px solid var(--zlata);border-radius:8px;padding:.5vh .7vw;margin:.4vh 0}
+.otazka b{color:var(--inkoust)}
+.otazka button{display:block;width:100%;text-align:left;margin:.25em 0;padding:.25em .5em;border:2px solid #cfc6b4;background:#fff;border-radius:6px;font-size:.9em;cursor:pointer}
+.otazka button.ok{border-color:#2f7d4a;background:#e3f2e7} .otazka button.ne{border-color:var(--terakota);background:#f8e3dc}
+.otazka.hotovo button{cursor:default}
+.otazka .vysv{font-size:.9em;margin-top:.3em}
+.nej{background:#eef4ea;border-left:6px solid #2f7d4a;padding:.5vh .8vw;border-radius:6px;font-size:.92em}
 .pobidka{background:#fbf3df;border-left:6px solid var(--zlata);padding:.6vh .8vw;border-radius:6px;font-size:.92em}
 /* dotazník */
 #dotaznik{flex-direction:column;align-items:center;padding:2vh 4vw;gap:1.2vh;overflow-y:auto}
@@ -376,7 +383,7 @@ for (const f of FAKTORY) $("pet").insertAdjacentHTML("beforeend", `<div class="f
 BKLIC.forEach((b, i) => { const t = document.createElement("button"); t.textContent = i + 1; t.onclick = () => zacni(b); $("cisla").appendChild(t); });
 $("los").onclick = () => zacni(BKLIC[Math.floor(Math.random() * BKLIC.length)]);
 function zacni(b) {
-  st = novyStav(b); CHYTRY = MERITKO[b]; konecCas = 0; ODP = null;
+  st = novyStav(b); st.odp = {}; CHYTRY = MERITKO[b]; konecCas = 0; ODP = null;
   const B = BYZNYSY[b];
   $("bkarta").innerHTML = `<div class="ik">${B.ik}</div><h2>${BKLIC.indexOf(b) + 1}. ${B.nazev}</h2><p>${B.popis}</p>`;
   ukaz("byznys");
@@ -412,6 +419,59 @@ function lista() {
   $("lpen").textContent = "💵 " + (st.celkem < 0 ? "−" : "") + Math.abs(st.celkem) + " mil. USD";
 }
 
+// Filip 12. 12. noc: „chci, aby i ta hra je naučila“ → u každé události otázka „Co to pro vás znamená?“
+// (odpověď nic nemění na penězích, jen se zapíše do souhrnu; bez odpovědi nejde pokračovat)
+const OTAZKY = {
+  "2-tricka": ["Co to znamená pro šicí dílny v Bangladéši?", ["Vydělají víc – lidé tam mají víc peněz.", "Vydělají méně – šičky jsou teď dražší.", "Nic se nezmění – na platech nezáleží."], 1,
+    "Šicí dílna potřebuje hodně levné práce. Když práce zdraží, zisk klesne – a dílny se stěhují tam, kde je práce levnější."],
+  "2-auta": ["Co to znamená pro továrny na auta v Číně?", ["Vydělají méně – dělníci jsou teď dražší.", "Nic se nezmění – auta stavějí jen stroje.", "Vydělají víc – dělníci budou pracovat rychleji."], 0,
+    "Továrna na auta potřebuje hodně dělníků. Dražší práce znamená menší zisk."],
+  "2-ryze": ["Co to znamená pro pěstování rýže v Indii?", ["Vydělá víc – na poli zbude víc místa.", "Nic se nezmění – rýže roste sama.", "Vydělá méně – na poli chybějí lidé a chtějí víc peněz."], 2,
+    "Rýže se pěstuje hodně ručně. Když lidé odcházejí z vesnic do měst, práce na poli zdraží a zisk klesne."],
+  "2-cipy": ["Kterému státu menší čipy pomůžou nejvíc?", ["Indii", "Jižní Koreji", "Vietnamu"], 1,
+    "Menší čipy zvládnou jen nejlepší odborníci a nejpřesnější stroje. Vydělají státy, které je mají – třeba Jižní Korea a Tchaj-wan."],
+  "2-pristav": ["Kterému státu obří lodě pomůžou nejvíc?", ["Kyrgyzstánu", "Bangladéši", "Singapuru"], 2,
+    "Obří lodě potřebují hluboký a velký přístav. Vydělá stát s nejlepším přístavem – Kyrgyzstán moře vůbec nemá."],
+  "2-ropa": ["Kterému státu dražší ropa pomůže nejvíc?", ["Japonsku – ropu kupuje.", "Saúdské Arábii – ropu vyváží.", "Singapuru – má přístav."], 1,
+    "Když svět chce víc ropy, její cena roste. Státy, které ropu vyvážejí, vydělají víc – bez jediné nové továrny. Kdo ropu kupuje, zaplatí víc."],
+  "3-tricka": ["Kde se roboti vyplatí nejvíc?", ["Tam, kde je práce nejlevnější.", "Všude stejně.", "Tam, kde je práce drahá a jsou odborníci."], 2,
+    "Robot nahradí dělníky. Kde jsou dělníci levní, robot se nevyplatí. Kde jsou drazí a jsou tu odborníci, kteří roboty umí obsluhovat, vyplatí se."],
+  "3-auta": ["Kde se roboti vyplatí nejvíc?", ["Tam, kde je práce drahá a jsou odborníci.", "Tam, kde je práce nejlevnější.", "Všude stejně."], 0,
+    "Robot nahradí dělníky. Kde jsou dělníci levní, robot se nevyplatí. Kde jsou drazí a jsou tu odborníci, kteří roboty umí obsluhovat, vyplatí se."],
+  "3-cipy": ["Kde by roboti ušetřili nejvíc peněz?", ["Tam, kde u strojů pracuje hodně drahých dělníků.", "Tam, kde už všechno dělají stroje.", "Tam, kde je práce nejlevnější."], 0,
+    "Roboti nahrazují dělníky. V továrně na čipy už skoro všechno dělají stroje, takže není koho nahradit."],
+  "3-pristav": ["Kde by roboti ušetřili nejvíc peněz?", ["Tam, kde už všechno dělají stroje.", "Tam, kde je práce nejlevnější.", "Tam, kde u strojů pracuje hodně drahých dělníků."], 2,
+    "Roboti nahrazují dělníky. Ve velkých přístavech už jeřáby často řídí počítače, takže roboti navíc nemají koho nahradit."],
+  "3-ryze": ["Proč se v chudých státech rýže dál sklízí hlavně ručně?", ["Stroje jsou drahé a lidí je hodně – práce je levná.", "Rýže se strojem sklízet nedá.", "Stroje na poli zakazuje zákon."], 0,
+    "Kde je hodně lidí a práce je levná, nevyplatí se kupovat drahé stroje. Proto v chudých státech pracuje na poli tolik lidí."],
+  "3-ropa": ["Co by měl udělat stát, který žije hlavně z ropy?", ["Těžit ještě víc ropy.", "Najít si i jinou obživu – továrny, služby, turisty.", "Ropu přestat prodávat."], 1,
+    "Když svět kupuje méně ropy, státy, které žijí hlavně z ní, vydělají méně. Musí si najít i jinou obživu."],
+  "4-cipy": ["Svět kupuje víc mobilů. Kdo na tom vydělá kromě vás?", ["Pěstitelé rýže", "Továrny na displeje a baterie", "Nikdo"], 1,
+    "Mobil se skládá z mnoha dílů. Když se prodává víc mobilů, vydělají všechny firmy, které díly dodávají."],
+  "4-auta": ["Svět kupuje víc elektroaut. Čeho bude potřeba víc?", ["Benzínu", "Rýže", "Baterií a čipů"], 2,
+    "Elektroauto potřebuje velkou baterii a hodně čipů. Vydělají i továrny, které je dodávají."],
+};
+function otazkaHtml() {
+  const q = OTAZKY[st.rok + "-" + st.b]; if (!q) return "";
+  const o = st.odp[st.rok];
+  return `<div class="otazka${o === undefined ? "" : " hotovo"}" id="otz"><b>❓ ${q[0]}</b>${q[1].map((t, i) => `<button data-i="${i}" class="${o === undefined ? "" : i === q[2] ? "ok" : i === o ? "ne" : ""}">${t}</button>`).join("")}
+    ${o === undefined ? '<div class="mala">Nejdřív odpovězte, pak se rozhodněte.</div>' : `<div class="vysv">${o === q[2] ? "✅ Správně." : "❌ Ne tak docela."} ${q[3]}</div>`}</div>`;
+}
+// 1. rok: kde by se vydělalo nejvíc (Filip: ať se poučí i ten, kdo netrefil)
+function nejlepsi1() {
+  const s0 = novyStav(st.b), v = Object.keys(STATY).map(Number).map(c => [c, provoz(s0, c).mil]), m = Math.max(...v.map(x => x[1]));
+  return {mil: m, staty: v.filter(x => x[1] === m).map(x => x[0])};
+}
+function nejlepsiHtml(r) {
+  const B = BYZNYSY[st.b], nj = nejlepsi1(), trefa = nj.staty.includes(r.stat), c0 = trefa ? r.stat : nj.staty[0];
+  const veci = B.duvody.map(k => FAKTORY[FI[k]].ik + " " + FAKTORY[FI[k]].nazev.toLowerCase() + " " + body(STATY[c0].f[FI[k]])).join(" · ");
+  // kolo 6: když má zvolený stát v obou věcech stejně (Japonsko u čipů, Indie u triček), rozhodlo „už to tu umějí“
+  const stejne = !trefa && r.proc !== "zamek" && r.proc !== "valka" && B.duvody.every(k => STATY[r.stat].f[FI[k]] >= STATY[c0].f[FI[k]]);
+  const umi = (trefa ? [c0] : nj.staty).filter(c => B.umi[c]).map(c => B.umi[c]).join(" ");
+  return `<div class="nej">🏆 ${trefa ? "Vybrali jste nejlepší stát pro svůj byznys!" : `Nejlepší ${nj.staty.length > 1 ? "státy" : "stát"} letos: <b>${nj.staty.map(c => STATY[c].jm).join(" a ")}</b> (zisk z provozu ${mil(nj.mil)}).`}
+    Nejdůležitější 2 věci: ${veci}.${umi ? (stejne ? " V nich je váš stát stejně dobrý – rozhodlo, že tam to už umějí: " : " ") + umi : ""}</div>`;
+}
+
 // rok
 function novyRok() {
   roboti = false; duvody = []; oznaceny = null; bonusRoku = 0;
@@ -424,15 +484,21 @@ function zpetNaUdalost() {
   const u = udalost(st.b, st.rok);
   faze = "udalost"; kresliMapu(); lista();
   const robo = robotiLze(st)
-    ? `<label style="display:block;margin:.4em 0"><input type="checkbox" id="rob" ${roboti ? "checked" : ""}> 🤖 <b>Koupit roboty</b> (−${ROBOTI} mil.) – levná práce bude méně důležitá, technika víc<br><span class="mala">Vyplatí se hlavně tam, kde je práce drahá a jsou odborníci.</span></label>` : "";
+    ? `<label style="display:block;margin:.4em 0"><input type="checkbox" id="rob" ${roboti ? "checked" : ""}> 🤖 <b>Koupit roboty</b> (−${ROBOTI} mil.) – levná práce bude méně důležitá, technika víc${st.odp[st.rok] === undefined ? "" : '<br><span class="mala">Vyplatí se hlavně tam, kde je práce drahá a jsou odborníci.</span>'}</label>` : "";
   $("panel").innerHTML = `<h2>Rok ${st.rok}</h2>
     ${u ? `<div class="udal">📰 ${u.text}${u.typ === "mzdy" ? `<br><b>💰 Levná práce – ${STATY[u.stat].jm}: ${body(STATY[u.stat].f[0])} → ${body(hodnotyStatu(st, u.stat)[0])}</b>` : ""}</div>` : ""}
+    ${otazkaHtml()}
     <p style="margin:.3em 0">Vaše firma je v zemi <b>${STATY[st.stat].jm}</b>. Co uděláte?</p>${robo}
     <div class="dole"><button class="tl hl" id="zust">Zůstat</button><button class="tl" id="stehuj">Přestěhovat se (−${PRESUN} mil.)</button></div>
     <div class="mala">Stěhování stojí ${PRESUN} mil. – v lepším státě se vám to může vrátit.</div>`;
   if ($("rob")) $("rob").onchange = e => roboti = e.target.checked;
   $("zust").onclick = () => spust(st.stat);
   $("stehuj").onclick = () => vyberStatu(true);
+  const q = OTAZKY[st.rok + "-" + st.b];
+  if (q && st.odp[st.rok] === undefined) {
+    $("zust").disabled = $("stehuj").disabled = true; if ($("rob")) $("rob").disabled = true;
+    document.querySelectorAll("#otz button").forEach(b => b.onclick = () => { st.odp[st.rok] = +b.dataset.i; zpetNaUdalost(); });
+  }
 }
 function vyberStatu(stehovani) {
   faze = "vyber"; pobidkaTed = false; karta = null; kresliMapu(); lista();
@@ -500,7 +566,7 @@ function proc(r) {
   if (r.proc === "zamek") return {ropa: "Ropy je tu málo – na vývoz to nestačí.", ryze: "Tady se rýže ve velkém na vývoz nepěstuje.", more: "Stát nemá moře – lodě k vám nedoplují."}[B.zamek];
   if (r.proc === "valka") return "V zemi se bojuje – firma nemohla pracovat.";
   if (r.rok > 1 && st.zdrazeno[c]) return "Práce tu zdražila – " + (st.b === "ryze" ? "lidé odcházejí z polí do měst" : "dělníci chtějí vyšší mzdy") + ", proto vyděláte méně." + (B.umi[c] ? " " + B.umi[c] : "");
-  const f = hodnotyStatu(st, c), w = vahy(st);
+  const f = hodnotyStatu(st, c), w = vahy({...st, roboti: false});   // kolo 6: „proč“ o státu bez robotů – o robotech mluví robotiText
   const idx = [0, 1, 3, 4].filter(i => w[i] > 0);
   if (r.proc === "slabe") { const i = idx.reduce((a, b) => (4 - f[b]) * w[b] > (4 - f[a]) * w[a] ? b : a); return PROC[FAKTORY[i].k][1]; }   // největší chybějící kus (kolo 3: u čipů vycházela „drahá práce“ místo odborníků)
   const plus = idx.reduce((a, b) => f[b] * w[b] > f[a] * w[a] ? b : a), dobre = B.umi[c] || PROC[FAKTORY[plus].k][0];
@@ -511,15 +577,21 @@ function proc(r) {
   const m = PROC[FAKTORY[minus].k][1];
   return "Firma se sotva uživila. " + dobre.replace(/\.$/, "") + ", ale " + m[0].toLowerCase() + m.slice(1);
 }
+function robotiText(r) {   // kolo 6: říct, jestli se roboti v tomhle státě vyplatili
+  if (!r.polozky.some(p => p[0] === "Roboti")) return "";
+  const bez = provoz(Object.assign(JSON.parse(JSON.stringify(st)), {roboti: false}), r.stat).mil, n = r.polozky[0][1] - bez;
+  return n > 0 ? ` 🤖 Roboti vám tu přinesou ${mil(n)} ročně navíc.` : ` 🤖 Tady roboti nepomohli (${n ? mil(n) : "0 mil."} ročně) – práce je tu levná nebo chybějí odborníci.`;
+}
 function vysledek(r) {
   const B = BYZNYSY[st.b], f = hodnotyStatu(st, r.stat), w = vahy(st);
   const trefa = r.duvody.filter(k => B.duvody.includes(k));
   const posledni = st.rok > 4;
   $("panel").innerHTML = `<h2>Rok ${r.rok}: ${STATY[r.stat].jm}</h2>
     <div class="vys ${r.zisk >= 0 ? "plus" : "minus"}">${mil(r.zisk)} USD</div>
-    <div class="proc">${proc(r)}${r.polozky.some(p => p[0] === "Roboti") ? " 🤖 Roboti se vyplatí hlavně tam, kde je práce drahá a jsou odborníci." : ""}</div>
+    <div class="proc">${proc(r)}${robotiText(r)}</div>
     <table>${r.polozky.map(p => `<tr><td>${p[0]}</td><td class="n">${mil(p[1])}</td></tr>`).join("")}</table>
     ${r.duvody.length ? `<div>Důvody: ${r.duvody.map(k => FAKTORY[FI[k]].ik).join(" ")} → trefili jste <b>${trefa.length} ze 2</b>${r.rok > 1 ? " (body za důvody jsou jen v 1. roce)" : ""}. Nejdůležitější pro váš byznys: ${B.duvody.map(k => FAKTORY[FI[k]].ik + " " + FAKTORY[FI[k]].nazev).join(", ")}.</div>` : ""}
+    ${r.rok === 1 ? nejlepsiHtml(r) + `<div class="pravidlo" style="font-size:.95em;max-width:none">📝 Pravidlo: ${PRAVIDLO[st.b].split(/(?<=\.) /)[0]}</div>` : ""}
     <div class="fakt">${FAKTORY.map((x, i) => `<span class="${B.duvody.includes(x.k) ? "pot" : ""}">${x.ik} ${x.nazev}</span><span>${i === {ropa: 2, ryze: 2, more: 3}[B.zamek] ? (r.proc === "zamek" ? "✗" : (i === 3 ? body(f[i]) + " " : "") + "✓") : body(f[i])}</span>`).join("")}</div>
     <div class="dole"><button class="tl hl" id="dal">${posledni ? "Výsledek hry →" : `Rok ${st.rok} →`}</button></div>`;
   $("dal").onclick = () => posledni ? konec() : novyRok();
@@ -540,7 +612,7 @@ function konec() {
     <p style="margin:0">${st.celkem < 0 ? "" : `To je <b>${h.pr} %</b> nejlepšího možného výsledku (${CHYTRY.mil} mil.).`} ${h.veta}</p>
     <table class="konec-t">${st.historie.map(r => `<tr><td>Rok ${r.rok}</td><td>${STATY[r.stat].jm}</td><td class="n">${mil(r.zisk)}</td></tr>`).join("")}</table>
     <div class="mala">Nejlepší možná cesta: ${CHYTRY.cesta.join(" → ")}</div>
-    ${ODP && ODP.hra === st && ODP.dve1 ? `<div class="pravidlo">📝 ${PRAVIDLO[st.b]}</div>` : `<div class="mala">📝 Pravidlo pro váš byznys se ukáže po vyplnění hodnocení.</div>`}
+    <div class="pravidlo">📝 ${PRAVIDLO[st.b]}</div>
     <div style="display:flex;gap:1vw"><button class="tl hl velke" id="kdot">📋 Hodnocení pro učitele →</button><button class="tl" id="znovu">Hrát znovu</button></div>`;
   $("znovu").onclick = novaHra;
   $("kdot").onclick = dotaznik;
@@ -567,7 +639,7 @@ function dotaznik() {
       <div><span class="ot">Jak nám šla spolupráce?</span>${hvezdy("hsp", "1 = hrál jen jeden · 5 = rozhodovali jsme spolu")}</div>
       <div style="grid-column:1/-1"><span class="ot">Kamarádi chtějí podnikat: ${BYZNYSY[JINY[st.b]].ik} ${BYZNYSY[JINY[st.b]].nazev}. Které 2 věci budou pro ně nejdůležitější?${ODP.dve1 ? ' <span class="mala">(zamčeno po první odpovědi)</span>' : ""}</span>
         <div class="duv" id="ddv">${FAKTORY.map(f => `<button data-k="${f.k}"><span class="ik">${f.ik}</span>${f.nazev}</button>`).join("")}</div></div>
-      <div><label for="dpr">Proč jsme ${st.celkem < 0 ? "prodělali" : "vydělali"}? (1–2 věty)</label><textarea id="dpr" maxlength="300"></textarea></div>
+      <div><label for="dpr">Proč jsme ${st.celkem < 0 ? "prodělali" : "vydělali"} právě v našem státě? (1–2 věci z jeho karty, ne pravidlo)</label><textarea id="dpr" maxlength="300"></textarea></div>
       <div><label for="dpi">Co bychom příště udělali jinak?</label><textarea id="dpi" maxlength="300"></textarea></div>
     </div>
     <div id="dchyba" class="chyba"></div>
@@ -598,9 +670,10 @@ function souhrnText() {
   const J = BYZNYSY[JINY[st.b]], dve = ODP.dve1.filter(k => J.duvody.includes(k)).length;
   const stehovani = st.historie.filter((r, i) => i > 0 && r.stat !== st.historie[i - 1].stat).length;
   const rob = st.historie.find(r => r.polozky.some(p => p[0] === "Roboti"));
+  const oq = Object.keys(st.odp || {}), oqOk = oq.filter(k => st.odp[k] === OTAZKY[k + "-" + st.b][2]).length;
   return [
     `INVESTOR V ASII – ${ODP.jmena}, ${ODP.trida} (dohraná hra č. ${ODP.pokus} v této záložce)`,
-    `RYCHLE: ${st.celkem < 0 ? "krach" : h.pr + " %"} · důvody v 1. roce ${trefa1}/2 · přenos na jiný byznys ${dve}/2 · přečtené karty: ${precteno.size} · ${cas}`,
+    `RYCHLE: ${st.celkem < 0 ? "krach" : h.pr + " %"} · důvody v 1. roce ${trefa1}/2 · otázky k událostem ${oqOk}/${oq.length} · přenos na jiný byznys ${dve}/2 · přečtené karty: ${precteno.size} · ${cas}`,
     `Byznys: ${BKLIC.indexOf(st.b) + 1}. ${B.nazev}`,
     `Výsledek: ${st.celkem} mil. USD${st.celkem < 0 ? "" : ` = ${h.pr} % nejlepšího možného výsledku`} → ${h.nazev}`,
     `Cesta: ${st.historie.map(r => STATY[r.stat].jm + " (" + mil(r.zisk) + ")").join(" → ")}`,
@@ -608,6 +681,7 @@ function souhrnText() {
     `JAK HRÁLI (počítá hra)`,
     `• prohlédnuté státy: ${prohlednute.size} z 16, z toho čtené aspoň 3 s: ${precteno.size}`,
     `• důvody v 1. roce: ${r1.duvody.map(F).join(" + ")} → ${trefa1} ze 2 správně`,
+    `• otázky „Co to pro vás znamená?“: ${oqOk} z ${oq.length} správně napoprvé`,
     `• stěhování: ${stehovani}× · roboti: ${rob ? "ano (rok " + rob.rok + ")" : "ne"}`,
     `• čas hry: ${cas}${pobidek ? ` · hra je ${pobidek}× poslala porovnat Japonsko / Čínu s jinými státy` : ""}`,
     ``,
