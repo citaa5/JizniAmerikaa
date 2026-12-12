@@ -254,7 +254,8 @@ function udalost(b, rok) {
   return U[b] || (rok === 3 ? U._vsichni : null) || U._ostatni || null;
 }
 // roboti nahrazují dělníky → jen byznysy, které potřebují hodně levné práce (Gemini 12. 12.: v přístavu a u čipů byli „tiskárna na peníze“)
-function robotiLze(st) { return st.rok >= 3 && !st.roboti && BYZNYSY[st.b].w[0] >= 2; }
+// rýže ne: na poli jde o stroje (traktory, kombajny), ne o průmyslové roboty (Gemini 12. 12. večer)
+function robotiLze(st) { return st.rok >= 3 && !st.roboti && BYZNYSY[st.b].w[0] >= 2 && st.b !== "ryze"; }
 // na začátku roku 2–4: použij událost na stav, vrať jednorázový bonus tohoto roku
 function pouzijUdalost(st) {
   const u = (UDALOSTI[st.rok] || {})[st.b];
@@ -329,9 +330,9 @@ const mil = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x) + " mil.";
 const body = b => Array.from({length: 5}, (_, i) => `<span class="bod${i < b ? " pl" : ""}"></span>`).join("");
 
 let st = null, CHYTRY = null, faze = null, oznaceny = null, duvody = [], roboti = false, bonusRoku = 0;
-let startCas = 0, konecCas = 0, prohlednute = new Set(), precteno = new Set(), vidiTed = new Set(), pobidek = 0, pobidkaTed = false, karta = null;
+let startCas = 0, konecCas = 0, prohlednute = new Set(), precteno = new Set(), pobidek = 0, pobidkaTed = false, karta = null;
 const CTENI = 3000;   // karta otevřená aspoň 3 s = „přečtená“ (Gemini: jinak stačí naslepo proklikat 2 státy)
-function zavriKartu() { if (karta && Date.now() - karta.t >= CTENI) { precteno.add(karta.c); if (faze === "vyber") vidiTed.add(karta.c); } karta = null; }
+function zavriKartu() { if (karta && Date.now() - karta.t >= CTENI) precteno.add(karta.c); karta = null; }
 const LAKAVE = [13, 16];   // Čína a Japonsko – žáci je volí ze zvyku (Filip 12. 12.: „ať to nejsou vždy tyhle 2 státy“)
 
 // úvod
@@ -383,7 +384,7 @@ function novyRok() {
   zpetNaUdalost();
 }
 function zpetNaUdalost() {
-  oznaceny = null; duvody = [];
+  zavriKartu(); oznaceny = null; duvody = [];
   const u = udalost(st.b, st.rok);
   faze = "udalost"; kresliMapu(); lista();
   const robo = robotiLze(st)
@@ -397,7 +398,7 @@ function zpetNaUdalost() {
   $("stehuj").onclick = () => vyberStatu(true);
 }
 function vyberStatu(stehovani) {
-  faze = "vyber"; vidiTed = new Set(); pobidkaTed = false; karta = null; kresliMapu(); lista();
+  faze = "vyber"; pobidkaTed = false; karta = null; kresliMapu(); lista();
   $("panel").innerHTML = `<h2>Rok ${st.rok}${stehovani ? " – stěhování" : ""}</h2>
     <p style="margin:0">👈 Klikněte na mapě na stát, kde postavíte ${stehovani ? "novou " : ""}firmu.</p>
     <div class="mala">Na listu máte tabulku se všemi státy.</div>
@@ -413,7 +414,7 @@ function klik(c) {
   const jine = [...precteno].filter(x => !LAKAVE.includes(x)).length;
   const brzda = LAKAVE.includes(c) && jine < 2;
   if (brzda && !pobidkaTed) { pobidek++; pobidkaTed = true; }
-  $("panel").innerHTML = `<h2>${c}. ${s.jm}</h2>
+  $("panel").innerHTML = `<h2>${c}. ${s.jm} <span id="ctu" class="mala">${precteno.has(c) ? "✓ přečteno" : "⏳ čtete…"}</span></h2>
     <div class="scard"><div><b>Bohatství:</b> ${body(s.b)} <span class="mala">Česko ${body(D.cesko_b)}</span></div>
     <div><b>Na poli pracuje:</b> ${s.zem} lidí · <b>Moře:</b> ${STATY[c].f[3] >= 4 ? "ano" : "ne"}</div>
     <ul>${s.co.map(x => `<li>${x}</li>`).join("")}</ul></div>
@@ -431,6 +432,9 @@ function klik(c) {
   });
   tl();
   $("go").onclick = () => spust(c);
+  // po 3 s se karta počítá jako přečtená a žák to vidí (Gemini: jinak neví, proč pořád 0/2)
+  const k = karta;
+  setTimeout(() => { if (karta === k) { precteno.add(c); if ($("ctu")) $("ctu").textContent = "✓ přečteno"; } }, CTENI);
 }
 function spust(c) {
   zavriKartu();
@@ -472,7 +476,7 @@ const PRAVIDLO = {
   cipy: "Bohaté státy s odborníky vyrábějí drahé a složité věci – čipy hlavně Tchaj-wan a Jižní Korea.",
   ropa: "Ropa udělá stát bohatým i bez továren. Až ji svět přestane kupovat, musí si najít jinou obživu.",
   auta: "Velká továrna potřebuje hodně dělníků i techniku – proto Čína. Když práce zdraží, pomůžou roboti.",
-  ryze: "Čím víc lidí pracuje na poli, tím je stát chudší. Rýže vydělá méně než továrny.",
+  ryze: "Kde většina lidí pracuje na poli, je stát chudý – chybějí továrny a služby. Rýže vydělá méně než továrny.",
   pristav: "Moře a přístav jsou bohatství. Přes Singapur jde zboží z celého světa.",
 };
 function konec() {
@@ -483,7 +487,7 @@ function konec() {
     <p style="margin:0">${h.pr > 100 ? `To je <b>${h.pr} %</b> – vydělali jste víc než chytrý investor (${CHYTRY.mil} mil.), který nevěděl, co přijde.` : `To je <b>${h.pr} %</b> toho, co by vydělal chytrý investor (${CHYTRY.mil} mil.).`} ${h.veta}</p>
     <table class="konec-t">${st.historie.map(r => `<tr><td>Rok ${r.rok}</td><td>${STATY[r.stat].jm}</td><td class="n">${mil(r.zisk)}</td></tr>`).join("")}</table>
     <div class="mala">Chytrý investor: ${CHYTRY.cesta.join(" → ")}</div>
-    <div class="pravidlo">📝 ${PRAVIDLO[st.b]}</div>
+    ${ODP && ODP.hra === st && ODP.dve1 ? `<div class="pravidlo">📝 ${PRAVIDLO[st.b]}</div>` : `<div class="mala">📝 Pravidlo pro váš byznys se ukáže po vyplnění hodnocení.</div>`}
     <div style="display:flex;gap:1vw"><button class="tl hl velke" id="kdot">📋 Hodnocení pro učitele →</button><button class="tl" id="znovu">Hrát znovu</button></div>`;
   $("znovu").onclick = () => { st = null; ukaz("uvod"); };
   $("kdot").onclick = dotaznik;
@@ -493,6 +497,8 @@ function konec() {
 
 // ── hodnoticí dotazník: sebehodnocení + co se naučili + údaje ze hry → text do Google učebny ──
 let ODP = null;
+// kontrolní otázka na JINÝ byznys (Gemini: 2 věci k vlastnímu byznysu hra prozradila po každém roce → testovalo jen paměť)
+const JINY = {tricka: "cipy", cipy: "tricka", ropa: "auta", auta: "pristav", ryze: "pristav", pristav: "ryze"};
 function hvezdy(id, popis) {
   return `<div class="hv" id="${id}">${[1, 2, 3, 4, 5].map(i => `<button data-v="${i}">${i}</button>`).join("")}</div><div class="hv-p">${popis}</div>`;
 }
@@ -505,7 +511,7 @@ function dotaznik() {
       <div><label for="tr">Třída</label><select id="tr"><option value="">–</option>${["8.A", "8.B", "8.C"].map(t => `<option ${ODP.trida === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
       <div><span class="ot">Jak moc jsme se snažili?</span>${hvezdy("hsn", "1 = vůbec, klikali jsme naslepo · 5 = četli jsme karty a přemýšleli")}</div>
       <div><span class="ot">Jak nám šla spolupráce?</span>${hvezdy("hsp", "1 = hrál jen jeden · 5 = rozhodovali jsme spolu")}</div>
-      <div style="grid-column:1/-1"><span class="ot">Které 2 věci jsou pro náš byznys (${BYZNYSY[st.b].ik} ${BYZNYSY[st.b].nazev}) nejdůležitější?${ODP.dve1 ? ' <span class="mala">(zamčeno po první odpovědi)</span>' : ""}</span>
+      <div style="grid-column:1/-1"><span class="ot">Kamarádi chtějí založit ${BYZNYSY[JINY[st.b]].ik} ${BYZNYSY[JINY[st.b]].nazev}. Které 2 věci budou pro ně nejdůležitější?${ODP.dve1 ? ' <span class="mala">(zamčeno po první odpovědi)</span>' : ""}</span>
         <div class="duv" id="ddv">${FAKTORY.map(f => `<button data-k="${f.k}"><span class="ik">${f.ik}</span>${f.nazev}</button>`).join("")}</div></div>
       <div><label for="dpr">Proč jsme ${st.celkem < 0 ? "prodělali" : "vydělali"}? (1–2 věty)</label><textarea id="dpr" maxlength="300"></textarea></div>
       <div><label for="dpi">Co bychom příště udělali jinak?</label><textarea id="dpi" maxlength="300"></textarea></div>
@@ -521,7 +527,7 @@ function dotaznik() {
     ODP.dve = ODP.dve.includes(k) ? ODP.dve.filter(x => x !== k) : ODP.dve.length < 2 ? [...ODP.dve, k] : [ODP.dve[1], k]; dz(); });
   dz();
   const uloz = () => { ODP.jmena = $("jm").value.trim(); ODP.trida = $("tr").value; ODP.proc = $("dpr").value.trim(); ODP.priste = $("dpi").value.trim(); };
-  $("dzpet").onclick = () => { uloz(); ukaz("konec"); };
+  $("dzpet").onclick = () => { uloz(); konec(); };
   $("dhot").onclick = () => {
     uloz();
     const chybi = [!ODP.jmena && "jména", !ODP.trida && "třída", !ODP.snaha && "snaha", !ODP.spoluprace && "spolupráce", ODP.dve.length !== 2 && "2 věci", ODP.proc.length < 10 && "proč (aspoň jedna věta)"].filter(Boolean);
@@ -535,7 +541,7 @@ function souhrnText() {
   const B = BYZNYSY[st.b], h = hodnoceni(st.celkem, CHYTRY.mil), F = k => FAKTORY[FI[k]].nazev;
   const sek = Math.round((konecCas - startCas) / 1000), cas = `${Math.floor(sek / 60)} min ${sek % 60} s`;
   const r1 = st.historie[0], trefa1 = r1.duvody.filter(k => B.duvody.includes(k)).length;
-  const dve = ODP.dve1.filter(k => B.duvody.includes(k)).length;
+  const J = BYZNYSY[JINY[st.b]], dve = ODP.dve1.filter(k => J.duvody.includes(k)).length;
   const stehovani = st.historie.filter((r, i) => i > 0 && r.stat !== st.historie[i - 1].stat).length;
   const rob = st.historie.find(r => r.polozky.some(p => p[0] === "Roboti"));
   return [
@@ -553,7 +559,7 @@ function souhrnText() {
     ``,
     `SEBEHODNOCENÍ`,
     `• snaha: ${ODP.snaha}/5 · spolupráce: ${ODP.spoluprace}/5`,
-    `• 2 nejdůležitější věci: ${ODP.dve1.map(F).join(" + ")} → ${dve} ze 2 správně`,
+    `• přenos na jiný byznys (${J.nazev}): ${ODP.dve1.map(F).join(" + ")} → ${dve} ze 2 správně`,
     `• proč: ${ODP.proc}`,
     `• příště jinak: ${ODP.priste || "–"}`,
   ].join("\n");
@@ -561,7 +567,8 @@ function souhrnText() {
 function souhrn() {
   const t = souhrnText();
   $("dotaznik").innerHTML = `<h1 style="font-size:1.6em">📋 Souhrn pro učitele</h1>
-    <div class="souhrn" id="stext"></div>
+    <div class="pravidlo" style="font-size:1em">📝 Pravidlo pro váš byznys: ${PRAVIDLO[st.b]}</div>
+    <div class="souhrn" id="stext" style="max-height:46vh"></div>
     <div class="mala">Zkopírujte a vložte do Google učebny do úkolu <b>Investor v Asii</b> (soukromý komentář nebo odevzdání).</div>
     <div style="display:flex;gap:1vw;align-items:center"><button class="tl" id="supr">← Upravit odpovědi</button><button class="tl hl velke" id="skop">📋 Zkopírovat</button><span id="sok" class="mala"></span><button class="tl" id="sznovu">Hrát znovu</button></div>`;
   $("stext").textContent = t;
