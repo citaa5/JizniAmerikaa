@@ -4,116 +4,193 @@
 <meta name="author" content="Filip Cihlář">
 <title>Investor v Asii</title>
 <style>
-:root{--papir:#f7f2e7;--inkoust:#1f3f73;--terakota:#b24a28;--sede:#6b6458;--zlata:#d9a521}
+/* vzhled 13. 12. (Filip: „suchý, hodně AI“) – svět přístavu: moře, kontejnery, jeřáb. Jen systémová písma (offline). */
+:root{--more:#0d4855;--more2:#08313a;--mele:#b9e2e8;--pisek:#f4dca8;--ink:#14212b;--sede:#5d6b73;
+  --oranz:#ff6a1a;--oranz2:#c4490b;--zluta:#ffc21a;--zelena:#1b8a4c;--cervena:#d7263d;--modra:#2a6fdb;--tyrkys:#0a9fb0;--fialova:#5a5fcf;
+  --papir:#eef3f2;--inkoust:var(--more);--terakota:var(--oranz);--zlata:var(--zluta)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--papir);color:#222;font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,min(1.45vw,2.75vh),24px)}
+html,body{margin:0;height:100%;background:var(--more);color:var(--ink);
+  font-family:Roboto,"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:clamp(15px,min(1.42vw,2.7vh),23px);line-height:1.35}
 button{font-family:inherit;font-size:1em;cursor:pointer}
-.obr{display:none;height:100vh}
+.obr{display:none;height:100vh;position:relative;overflow:hidden}
 .obr.akt{display:flex}
-h1{color:var(--inkoust);margin:0;font-size:2.1em}
-h2{color:var(--inkoust);margin:0 0 .4em;font-size:1.35em}
-.tl{padding:.45em 1em;border:2px solid var(--inkoust);background:#fff;color:var(--inkoust);border-radius:8px}
-.tl.hl{background:var(--inkoust);color:#fff}
-.tl:disabled{opacity:.35;cursor:default}
-.tl.velke{font-size:1.25em;padding:.55em 1.4em}
+h1{color:#fff;margin:0;font-size:2.3em;font-weight:900;line-height:1.05;letter-spacing:-.01em}
+h2{color:var(--more);margin:0 0 .35em;font-size:1.35em;font-weight:800;line-height:1.1}
+b{font-weight:700}
+/* tlačítka jako herní ovladače */
+.tl{padding:.5em 1.1em;border:0;background:#fff;color:var(--more);border-radius:12px;font-weight:700;
+  box-shadow:0 4px 0 #9db5ba;transition:transform .08s,box-shadow .08s}
+.tl:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #9db5ba}
+.tl.hl{background:var(--oranz);color:#fff;box-shadow:0 4px 0 var(--oranz2)}
+.tl.hl:active:not(:disabled){box-shadow:0 1px 0 var(--oranz2)}
+.tl:disabled{opacity:.4;cursor:default}
+.tl.hl:disabled{opacity:1;background:#6d8a90;box-shadow:0 4px 0 #4a666c;color:#dbe7e9}
+.tl.velke{font-size:1.2em;padding:.55em 1.5em}
+#los{font-size:1.4em}
+.tl:focus-visible,.chip:focus-visible,.duv button:focus-visible,.otazka button:focus-visible{outline:3px solid var(--zluta);outline-offset:2px}
+/* přístav – ilustrace dole na úvodních obrazovkách */
+.pristav{position:absolute;left:0;right:0;bottom:0;width:100%;height:20vh;pointer-events:none;z-index:0}
+.obr > *:not(.pristav):not(.vlny){position:relative;z-index:1}
+.lod{animation:hou 5s ease-in-out infinite}
+@keyframes hou{50%{transform:translateY(4px)}}
+.kour{animation:kour 4s linear infinite;transform-box:fill-box;transform-origin:center}
+.k2{animation-delay:2s}
+@keyframes kour{from{transform:translate(0,0) scale(.6);opacity:.9}to{transform:translate(18px,-30px) scale(1.6);opacity:0}}
+.vlny{position:absolute;left:0;right:0;bottom:0;width:100%;height:8vh;pointer-events:none;z-index:0}
 /* opakování */
-#opak{flex-direction:column;align-items:center;gap:1.4vh;padding:2.5vh 3vw;text-align:center}
+#opak{flex-direction:column;align-items:center;gap:1.6vh;padding:2.6vh 3vw 9vh;text-align:center;color:#fff}
+#opak > p{color:#d4eef1}
 .ochips{display:flex;flex-wrap:wrap;gap:.5vw;justify-content:center;min-height:2.4em}
-.chip{border:2px solid var(--inkoust);background:#fff;color:var(--inkoust);border-radius:20px;padding:.25em .8em;font-size:.95em}
-.chip.vyb{background:var(--zlata);border-color:var(--zlata);color:#222}
-.chip.ok{border-color:#2f7d4a;background:#e3f2e7;color:#1d5a32}
-.chip.ne{border-color:var(--terakota);background:#f8e3dc;color:var(--terakota)}
-.oskup{display:grid;grid-template-columns:repeat(3,1fr);gap:1vh 1vw;width:100%}
-.osk{background:#fff;border:2px dashed #b7ab92;border-radius:10px;padding:.8vh .8vw;min-height:15vh;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.4vh}
-.osk:hover{border-color:var(--inkoust)}
-.osk b{color:var(--inkoust)}
-.osk .in{display:flex;flex-wrap:wrap;gap:.3vw}
+.ochips .mala{color:#d4eef1}
+.chip{position:relative;border:0;background:#fff;color:var(--ink);border-radius:6px;padding:.3em .8em .3em 1.25em;font-size:.95em;font-weight:700;
+  box-shadow:0 3px 0 #0003}
+.chip::before{content:"";position:absolute;left:.4em;top:50%;width:.42em;height:.42em;margin-top:-.21em;border-radius:50%;border:2px solid #9aa8ad;background:var(--more)}
+.chip.vyb{background:var(--zluta);color:var(--ink);transform:translateY(-2px)}
+.chip.ok{background:#d9f2e2;color:#0e5a30}
+.chip.ne{background:var(--cervena);color:#fff}
+.chip.ne::before{border-color:#fff}
+.oskup{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vh 1vw;width:100%}
+.osk{--c:var(--oranz);background:#fff;border-radius:10px;padding:0 0 .7vh;min-height:21vh;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.5vh;
+  box-shadow:0 5px 0 #0003;overflow:hidden;transition:transform .1s}
+.osk:hover{transform:translateY(-2px)}
+.osk:nth-child(2){--c:var(--modra)} .osk:nth-child(3){--c:#3b3f45} .osk:nth-child(4){--c:var(--cervena)}
+.osk:nth-child(5){--c:#8a6a2f} .osk:nth-child(6){--c:var(--zelena)}
+.osk b{display:block;background:var(--c) repeating-linear-gradient(90deg,#ffffff14 0 7px,#00000014 7px 14px);color:#fff;padding:.45vh .8vw;font-size:1.02em}
+.osk .mala{padding:0 .8vw;color:var(--sede)}
+.osk .in{display:flex;flex-wrap:wrap;gap:.35vw;padding:0 .8vw}
 .osk,.chip{user-select:none}
-/* úvod */
-#uvod,#byznys,#konec{flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;padding:3vh 4vw;text-align:center}
+#ozprava{background:#fff;color:var(--ink);border-radius:10px;padding:.35em .8em;display:inline-flex;align-items:center;gap:.6vw;flex-wrap:wrap}
+#ozprava:empty{display:none}
+#ozprava .mala{color:var(--sede)}
+/* úvod a karta byznysu */
+#uvod,#byznys,#konec{flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:3vh 4vw 16vh;text-align:center;color:#fff}
+#uvod > p,#byznys > p{color:#d4eef1}
+#uvod h1{font-size:3em}
 .pet{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;width:100%}
-.fk{background:#fff;border-radius:8px;box-shadow:0 1px 3px #0002;padding:1.4vh .8vw;border-top:6px solid var(--inkoust)}
-.fk .ik{font-size:2.2em}
-.fk b{display:block;margin:.3em 0;color:var(--inkoust)}
-.fk span{font-size:.9em}
-.cisla{display:flex;gap:.5vw;align-items:center;justify-content:center;color:var(--sede);font-size:.9em}
-.cisla button{width:2.2em;height:2.2em;border-radius:50%;border:2px solid var(--sede);background:#fff;color:var(--sede)}
-.bkarta{background:#fff;border-radius:10px;box-shadow:0 2px 6px #0003;padding:3vh 3vw;max-width:60vw;border-left:12px solid var(--terakota)}
-.bkarta .ik{font-size:4em}
+.fk{--c:var(--oranz);background:#fff;color:var(--ink);border-radius:10px;padding:0 .7vw 1.4vh;box-shadow:0 5px 0 #0003;overflow:hidden}
+.fk:nth-child(2){--c:var(--modra)} .fk:nth-child(3){--c:var(--zelena)} .fk:nth-child(4){--c:var(--tyrkys)} .fk:nth-child(5){--c:var(--fialova)}
+.fk{padding-top:1.6vh}
+.fk .ik{font-size:1.9em;width:2.2em;height:2.2em;line-height:2.2em;margin:0 auto;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px #fff,0 0 0 6px var(--c)}
+.fk b{display:block;margin:.45em 0 .2em;color:var(--ink);font-size:1.05em}
+.fk span{font-size:.88em;color:var(--sede)}
+.cisla{display:flex;gap:.5vw;align-items:center;justify-content:center;color:#d4eef1;font-size:.9em}
+.cisla button{width:2.2em;height:2.2em;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-weight:700}
+.cisla button:hover{background:var(--zluta);color:var(--ink)}
+#byznys .mala{color:var(--zluta);font-weight:700;font-size:1em}
+.bkarta{background:#fff;color:var(--ink);border-radius:14px;box-shadow:0 8px 0 #0003;padding:0 3vw 3vh;max-width:62vw;overflow:hidden}
+.bkarta .ik{font-size:4em;margin:0 -3vw 1.5vh;padding:1.5vh 0;background:var(--oranz) repeating-linear-gradient(90deg,#ffffff1c 0 9px,#00000014 9px 18px)}
 .bkarta h2{font-size:1.8em}
-.bkarta p{font-size:1.2em;margin:.4em 0}
+.bkarta p{font-size:1.15em;margin:.4em 0}
 /* hra */
-#hra{flex-direction:column}
-.lista{display:flex;gap:2vw;align-items:center;padding:.6vh 1.2vw;background:var(--inkoust);color:#fff}
-.lista b{font-size:1.15em}
-.lista .pen{margin-left:auto;font-size:1.25em;font-weight:bold}
+#hra{flex-direction:column;background:var(--papir)}
+.lista{display:flex;gap:2vw;align-items:center;padding:.7vh 1.2vw;background:var(--more2);color:#fff}
+.lista b{font-size:1.1em;background:#ffffff1f;padding:.1em .6em;border-radius:20px}
+.lista .pen{font-variant-numeric:tabular-nums;margin-left:auto;font-size:1.2em;font-weight:900;background:var(--zluta);color:var(--ink);padding:.15em .8em;border-radius:20px}
 .hlavni{flex:1;display:flex;gap:1vw;padding:1vh 1vw;min-height:0}
 .vlevo{flex:1.35;min-width:0;display:flex}
-.vpravo{flex:1;min-width:0;background:#fff;border-radius:8px;box-shadow:0 1px 3px #0002;padding:1.4vh 1.2vw;display:flex;flex-direction:column;gap:.9vh;overflow:hidden}
-svg{width:100%;height:100%;background:#eef3f7;border:2px solid #222;border-radius:6px}
-.ost path{fill:#e7dfcc;stroke:#b7ab92;stroke-width:.7}
-.st path{fill:#c9b48f;stroke:#fff;stroke-width:1.2;transition:fill .3s}
+.vpravo{flex:1;min-width:0;background:#fff;border-radius:14px;box-shadow:0 4px 0 #0000001a;padding:1.4vh 1.2vw;display:flex;flex-direction:column;gap:.9vh;overflow:hidden}
+svg{width:100%;height:100%}
+#svg{background:#cfe2e8;border-radius:14px;box-shadow:inset 0 0 0 3px #ffffff80}
+.ost path{fill:#e2e5e6;stroke:#c9cfd1;stroke-width:.7}
+.st path{fill:var(--pisek);stroke:#fff;stroke-width:1.4;transition:fill .25s}
 .vyb .st path{cursor:pointer}
-.vyb .st:hover path{fill:#b39a6c}
-.st.moje path{fill:var(--inkoust)}
-.st.oznac path{fill:var(--terakota)}
-.zn circle.kr{fill:#fff;stroke:#222;stroke-width:2.5}
+.vyb .st:hover path{fill:#f0b866}
+.st.moje path{fill:#157f94;stroke:#fff;stroke-width:2.5}
+.st.oznac path{fill:var(--oranz)}
+.zn circle.kr{fill:#fff;stroke:var(--ink);stroke-width:2.5}
 .vyb .zn{cursor:pointer}
-.zn text{font:bold 25px Georgia,serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.zn.moje circle.kr{fill:var(--inkoust);stroke:#fff} .zn.moje text{fill:#fff}
-.zn.oznac circle.kr{fill:var(--terakota);stroke:#fff} .zn.oznac text{fill:#fff}
-.udal{background:#fbf3df;border-left:6px solid var(--zlata);padding:.8vh .8vw;border-radius:6px}
+.zn text{font:900 24px Roboto,"Segoe UI",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--ink)}
+.zn.moje circle.kr{fill:#157f94;stroke:#fff} .zn.moje text{fill:#fff}
+.zn.oznac circle.kr{fill:var(--oranz);stroke:#fff} .zn.oznac text{fill:#fff}
 .mala{color:var(--sede);font-size:.85em}
-.bod{display:inline-block;width:.75em;height:.75em;border-radius:50%;border:2px solid #222;margin-right:.12em;vertical-align:-.05em}
-.bod.pl{background:#222}
+.udal{background:#fbfaf6;border:1px solid #d9d6cc;border-top:6px solid var(--ink);padding:.7vh .9vw;border-radius:2px;box-shadow:2px 3px 0 #0000000f}
+.bod{display:inline-block;width:.75em;height:.75em;border-radius:50%;border:2px solid var(--ink);margin-right:.12em;vertical-align:-.05em}
+.bod.pl{background:var(--ink)}
+.scard{background:var(--papir);border-radius:10px;padding:.6vh .8vw}
 .scard ul{margin:.2em 0;padding-left:1.1em}
 .scard li{margin:.1em 0}
-.foto{margin:.6vh 0;display:flex;flex-direction:column}
-.foto img{width:100%;height:24vh;object-fit:cover;border-radius:6px;border:1px solid #d8cfbf}
-.foto figcaption{font-size:.8em;font-style:italic;margin-top:.2em}
-.foto figcaption span{color:#7a7266;font-size:.85em}
+.foto{margin:.3vh 0;display:flex;flex-direction:column}
+.foto img{width:100%;height:24vh;object-fit:cover;border-radius:10px}
+.foto figcaption{font-size:.78em;margin-top:.2em;color:var(--sede)}
+.foto figcaption span{color:#8a959b;font-size:.9em}
 .duv{display:grid;grid-template-columns:repeat(5,1fr);gap:.4vw}
-.duv button{border:2px solid var(--inkoust);background:#fff;border-radius:8px;padding:.3em .1em;font-size:.8em;line-height:1.15}
+.duv button{--c:var(--more);position:relative;border:2px solid #dfe6e7;background:#fff;border-radius:10px;padding:.3em .1em;font-size:.8em;line-height:1.15;color:var(--ink);font-weight:600}
+.duv button:hover{border-color:var(--c)}
 .duv button .ik{display:block;font-size:1.6em}
-.duv button.on{background:var(--inkoust);color:#fff}
+.duv button.on{background:var(--c);border-color:var(--c);color:#fff}
+.duv button.on::after{content:"✓";position:absolute;top:.15em;right:.35em;font-weight:900}
 .dole{margin-top:auto;display:flex;gap:.6vw;flex-wrap:wrap}
-.vys{font-size:1.9em;font-weight:bold}
-.plus{color:var(--inkoust)} .minus{color:var(--terakota)}
+.vys{font-size:2.2em;font-weight:900;line-height:1.05;animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.plus{color:var(--zelena)} .minus{color:var(--cervena)}
 table{border-collapse:collapse;width:100%}
-td{padding:.15em .3em;border-bottom:1px solid #e6dfcf}
-td.n{text-align:right;font-weight:bold;white-space:nowrap}
+td{padding:.15em .3em;border-bottom:1px solid #e3e9ea}
+td.n{text-align:right;font-weight:700;white-space:nowrap}
 .proc{font-style:italic}
 .fakt{display:grid;grid-template-columns:auto 1fr;gap:.1em .6em;align-items:center;font-size:.92em}
-.fakt .pot{font-weight:bold;color:var(--terakota)}
+.fakt .pot{font-weight:700;color:var(--oranz2)}
 /* konec */
-.hod{font-size:4.5em;line-height:1}
-.konec-t{max-width:70vw}
-.pravidlo{background:#fff;border-left:8px solid var(--terakota);padding:1vh 1.5vw;border-radius:6px;font-size:1.15em;max-width:70vw}
-.otazka{background:#fff;border:2px solid var(--zlata);border-radius:8px;padding:.5vh .7vw;margin:.4vh 0}
-.otazka b{color:var(--inkoust)}
-.otazka button{display:block;width:100%;text-align:left;margin:.25em 0;padding:.25em .5em;border:2px solid #cfc6b4;background:#fff;border-radius:6px;font-size:.9em;cursor:pointer}
-.otazka button.ok{border-color:#2f7d4a;background:#e3f2e7} .otazka button.ne{border-color:var(--terakota);background:#f8e3dc}
+#konec{gap:1.3vh;justify-content:flex-start;padding-top:2.5vh;padding-bottom:0}
+.pristav{height:17vh}
+#konec > p{color:#fff}
+#konec .mala{color:#d4eef1}
+.hod{font-size:4.5em;line-height:1;animation:pop .5s ease-out}
+.konec-t{max-width:60vw;background:#fff;border-radius:12px;overflow:hidden;color:var(--ink)}
+.konec-t td{padding:.3em .8em}
+/* lístek s pravidlem a další bloky */
+.pravidlo::before{content:"";position:absolute;left:50%;top:-.55em;width:4.5em;height:1.1em;margin-left:-2.25em;background:#ffffff8c;transform:rotate(-2deg);box-shadow:0 1px 2px #0001}
+.pravidlo{position:relative;background:#ffe27a;color:var(--ink);padding:1.3vh 1.4vw 1vh;border-radius:4px;font-size:1.1em;max-width:70vw;box-shadow:0 4px 8px #0002;transform:rotate(-.6deg)}
+.pojem{background:#eaf6f7;border-left:6px solid var(--more);padding:.5vh .8vw;border-radius:8px;font-size:.9em;color:var(--ink)}
+.otazka{background:#fff;border:0;box-shadow:0 2px 10px #00000024;border-radius:12px;padding:.6vh .8vw;margin:.4vh 0}
+.otazka b{color:var(--ink)}
+.otazka button{display:block;width:100%;text-align:left;margin:.3em 0;padding:.3em .6em;border:2px solid #dfe6e7;background:#fff;border-radius:8px;font-size:.9em;cursor:pointer;color:var(--ink)}
+.otazka button:hover{border-color:var(--more)}
+.otazka button.ok{border-color:var(--zelena);background:#d9f2e2} .otazka button.ne{border-color:var(--cervena);background:#fbdde1}
 .otazka.hotovo button{cursor:default}
 .otazka .vysv{font-size:.9em;margin-top:.3em}
-.nej{background:#eef4ea;border-left:6px solid #2f7d4a;padding:.5vh .8vw;border-radius:6px;font-size:.92em}
-.pobidka{background:#fbf3df;border-left:6px solid var(--zlata);padding:.6vh .8vw;border-radius:6px;font-size:.92em}
-/* dotazník */
-#dotaznik{flex-direction:column;align-items:center;padding:2vh 4vw;gap:1.2vh;overflow-y:auto}
-.dform{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 2.5vw;width:100%;max-width:1100px;background:#fff;border-radius:10px;box-shadow:0 1px 3px #0002;padding:2vh 2vw}
-.dform label,.dform .ot{font-weight:bold;color:var(--inkoust);display:block;margin-bottom:.3em}
-.dform input[type=text],.dform textarea,.dform select{width:100%;font:inherit;padding:.3em .4em;border:2px solid #cfc5b1;border-radius:6px}
+.nej{background:#d9f2e2;padding:.6vh .9vw;border-radius:10px;font-size:.92em}
+.pobidka{background:#fff3cc;padding:.6vh .9vw;border-radius:10px;font-size:.92em}
+/* dotazník a souhrn – světlé, ať se dobře píše */
+#dotaznik{flex-direction:column;align-items:center;padding:2vh 4vw;gap:1.2vh;overflow-y:auto;background:var(--papir)}
+#dotaznik h1{color:var(--more)}
+.dform{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 2.5vw;width:100%;max-width:1100px;background:#fff;border-radius:14px;box-shadow:0 4px 0 #0000001a;padding:2vh 2vw}
+.dform label,.dform .ot{font-weight:700;color:var(--more);display:block;margin-bottom:.3em}
+.dform input[type=text],.dform textarea,.dform select{width:100%;font:inherit;padding:.3em .5em;border:2px solid #d4dee0;border-radius:8px}
+.dform input[type=text]:focus,.dform textarea:focus,.dform select:focus{outline:none;border-color:var(--oranz)}
 .dform textarea{height:5.2em;resize:none}
 .hv{display:flex;gap:.4em}
-.hv button{width:2.3em;height:2.3em;border-radius:50%;border:2px solid var(--inkoust);background:#fff;color:var(--inkoust);font-weight:bold}
-.hv button.on{background:var(--inkoust);color:#fff}
+.hv button{width:2.3em;height:2.3em;border-radius:50%;border:2px solid #d4dee0;background:#fff;color:var(--more);font-weight:700}
+.hv button.on{background:var(--oranz);border-color:var(--oranz);color:#fff}
 .hv-p{font-size:.8em;color:var(--sede)}
 .dform .duv button{font-size:.75em}
-.souhrn{width:100%;max-width:1100px;background:#fff;border-radius:10px;border-left:10px solid var(--inkoust);padding:1.5vh 2vw;white-space:pre-wrap;font-family:Georgia,serif;font-size:.92em;max-height:58vh;overflow-y:auto}
-.chyba{color:var(--terakota);font-weight:bold}
+.souhrn{width:100%;max-width:1100px;background:#fff;border-radius:14px;border:2px dashed #b9c9cc;padding:1.5vh 2vw;white-space:pre-wrap;font-family:inherit;font-size:.9em;max-height:58vh;overflow-y:auto}
+.chyba{color:var(--cervena);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="pristav" viewBox="-300 0 1800 170" preserveAspectRatio="xMidYMax slice">
+  <path d="M-300 118 Q0 108 300 120 T900 118 T1500 114 V170 H-300Z" fill="#0b3f4b"/>
+  <g fill="#0f5562" opacity=".8"><rect x="-200" y="70" width="90" height="50"/><rect x="40" y="62" width="70" height="58"/><rect x="118" y="80" width="46" height="40"/><rect x="1180" y="70" width="80" height="50"/><rect x="1300" y="84" width="60" height="36"/></g>
+  <g class="lod">
+    <path d="M330 104 H900 L870 146 H362Z" fill="#1d2a33"/>
+    <path d="M352 132 H882 L870 146 H362Z" fill="#c0392b"/>
+    <rect x="800" y="56" width="62" height="48" fill="#f4f6f6"/><rect x="808" y="64" width="46" height="8" fill="#1d2a33"/><rect x="836" y="40" width="10" height="16" fill="#1d2a33"/><g fill="#ffffff" opacity=".5"><circle class="kour" cx="841" cy="34" r="6"/><circle class="kour k2" cx="841" cy="34" r="8"/></g>
+    <g stroke="#0000002a" stroke-width="2">
+      <rect x="370" y="80" width="68" height="24" fill="#ff6a1a"/><rect x="440" y="80" width="68" height="24" fill="#2a6fdb"/><rect x="510" y="80" width="68" height="24" fill="#ffc21a"/>
+      <rect x="580" y="80" width="68" height="24" fill="#1b8a4c"/><rect x="650" y="80" width="68" height="24" fill="#d7263d"/><rect x="720" y="80" width="68" height="24" fill="#ff6a1a"/>
+      <rect x="405" y="56" width="68" height="24" fill="#d7263d"/><rect x="475" y="56" width="68" height="24" fill="#0a9fb0"/><rect x="545" y="56" width="68" height="24" fill="#ff6a1a"/>
+      <rect x="615" y="56" width="68" height="24" fill="#2a6fdb"/><rect x="685" y="56" width="68" height="24" fill="#ffc21a"/>
+      <rect x="510" y="32" width="68" height="24" fill="#1b8a4c"/><rect x="580" y="32" width="68" height="24" fill="#d7263d"/>
+    </g>
+  </g>
+  <g fill="#ffc21a"><rect x="975" y="34" width="14" height="86"/><rect x="935" y="34" width="190" height="11"/><rect x="1085" y="45" width="5" height="34"/>
+    <rect x="1070" y="78" width="36" height="9"/></g>
+  <path d="M-300 150 Q-150 140 0 150 T300 150 T600 150 T900 150 T1200 150 T1500 150 V170 H-300Z" fill="#08313a"/>
+</symbol></defs></svg>
 
 <section id="opak" class="obr akt">
-  <h1 style="font-size:1.7em">Nejdřív opakování: rozřaďte státy Asie</h1>
+  <svg class="vlny" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q150 6 300 20 T600 20 T900 20 T1200 20 V60 H0Z" fill="#0b3f4b"/><path d="M0 40 Q150 28 300 40 T600 40 T900 40 T1200 40 V60 H0Z" fill="#08313a"/></svg>
+  <h1 style="font-size:1.8em">Nejdřív opakování: rozřaďte státy Asie</h1>
   <p style="margin:0">Klikněte na stát a pak na skupinu, kam patří. Pomůže vám list s mapou a tabulkou. Až budou všechny státy správně, pustí vás hra dál.</p>
   <div class="ochips" id="ochips"></div>
   <div class="oskup" id="oskup"></div>
@@ -121,15 +198,18 @@ td.n{text-align:right;font-weight:bold;white-space:nowrap}
 </section>
 
 <section id="uvod" class="obr">
+  <svg class="pristav" aria-hidden="true"><use href="#pristav"/></svg>
   <h1>Investor v Asii</h1>
   <p style="font-size:1.25em;margin:0">Jste majitelé firmy. Na co musíte myslet, než postavíte továrnu?</p>
   <div class="pet" id="pet"></div>
+  <p style="margin:0">📘 Zeměpis těmto věcem říká <b>lokalizační faktory</b> – rozhodují, kde se co vyrábí.</p>
   <p style="margin:0">Hra vám <b>vylosuje byznys</b>. Vyberete stát, kde se mu bude dařit nejlépe. Hraje se <b>4 roky</b> – svět se mezitím mění.</p>
   <button class="tl hl velke" id="los">🎲 Losovat byznys</button>
   <div class="cisla">Učitel vám dal číslo byznysu? <span id="cisla"></span></div>
 </section>
 
 <section id="byznys" class="obr">
+  <svg class="pristav" aria-hidden="true"><use href="#pristav"/></svg>
   <div class="mala">Váš byznys</div>
   <div class="bkarta" id="bkarta"></div>
   <p style="margin:0">Na mapě vyberete stát. Pak zaškrtnete <b>2 věci z 5</b>, kvůli kterým jste ho vybrali.</p>
@@ -448,7 +528,7 @@ $("los").onclick = () => zacni(BKLIC[Math.floor(Math.random() * BKLIC.length)]);
 function zacni(b) {
   st = novyStav(b); st.odp = {}; CHYTRY = MERITKO[b]; konecCas = 0; ODP = null;
   const B = BYZNYSY[b];
-  $("bkarta").innerHTML = `<div class="ik">${B.ik}</div><h2>${BKLIC.indexOf(b) + 1}. ${B.nazev}</h2><p>${B.popis}</p>`;
+  $("bkarta").innerHTML = `<div class="ik">${B.ik}</div><h2>${BKLIC.indexOf(b) + 1}. ${B.nazev}</h2><p>${B.popis}</p><p class="pojem" style="font-size:.95em">📘 Cíl: co největší <b>zisk</b> = příjmy − <b>náklady</b> (mzdy, stroje, doprava).</p>`;
   ukaz("byznys");
 }
 $("start").onclick = () => { startCas = Date.now(); prohlednute = new Set(); precteno = new Set(); pobidek = 0; karta = null; ukaz("hra"); novyRok(); };
@@ -530,7 +610,7 @@ function nejlepsiHtml(r) {
   const veci = B.duvody.map(k => FAKTORY[FI[k]].ik + " " + FAKTORY[FI[k]].nazev.toLowerCase() + " " + body(STATY[c0].f[FI[k]])).join(" · ");
   // kolo 6: když má zvolený stát v obou věcech stejně (Japonsko u čipů, Indie u triček), rozhodlo „už to tu umějí“
   const stejne = !trefa && r.proc !== "zamek" && r.proc !== "valka" && B.duvody.every(k => STATY[r.stat].f[FI[k]] >= STATY[c0].f[FI[k]]);
-  const umi = (trefa ? [c0] : nj.staty).filter(c => B.umi[c]).map(c => B.umi[c]).join(" ");
+  const umi = B.umi[c0] || "";   // jen jeden stát – u čipů (Tchaj-wan + Korea) by panel 1. roku přetekl
   return `<div class="nej">🏆 ${trefa ? "Vybrali jste nejlepší stát pro svůj byznys!" : `Nejlepší ${nj.staty.length > 1 ? "státy" : "stát"} letos: <b>${nj.staty.map(c => STATY[c].jm).join(" a ")}</b> (zisk z provozu ${mil(nj.mil)}).`}
     Nejdůležitější 2 věci: ${veci}.${umi ? (stejne ? " V nich je váš stát stejně dobrý – rozhodlo, že tam to už umějí: " : " ") + umi : ""}</div>`;
 }
@@ -581,8 +661,8 @@ function klik(c) {
   const brzda = LAKAVE.includes(c) && jine < 2;
   if (brzda && !pobidkaTed) { pobidek++; pobidkaTed = true; }
   $("panel").innerHTML = `<h2>${c}. ${s.jm} <span id="ctu" class="mala">${precteno.has(c) ? "✓ přečteno" : "⏳ čtete…"}</span></h2>
-    <div class="scard"><div><b>Bohatství:</b> ${body(s.b)} <span class="mala">Česko ${body(D.cesko_b)}</span></div>
-    <div><b>Na poli pracuje:</b> ${s.zem} lidí · <b>Moře:</b> ${STATY[c].f[3] >= 4 ? "ano" : c === 3 ? "ne (Kaspické moře je uzavřené)" : "ne"}</div>
+    <div class="scard"><div><b>Bohatství (HDP na obyvatele):</b> ${body(s.b)} <span class="mala">Česko ${body(D.cesko_b)}</span></div>
+    <div><b>V zemědělství:</b> ${s.zem} lidí · <b>Moře:</b> ${STATY[c].f[3] >= 4 ? "ano" : c === 3 ? "ne (Kaspické moře je uzavřené)" : "ne"}</div>
     <ul>${s.co.map(x => `<li>${x}</li>`).join("")}</ul></div>
     ${s.foto ? `<figure class="foto"><img src="${s.foto.src}" alt="${s.foto.popisek}"><figcaption>${s.foto.popisek} <span>· foto ${s.foto.autor}, ${s.foto.licence}, Wikimedia Commons</span></figcaption></figure>` : ""}
     ${brzda ? `<div class="pobidka">👍 ${s.jm} je silný stát. Než tu postavíte, porovnejte ho aspoň se <b>2 jinými státy</b> – otevřete jejich kartu a přečtěte si ji (${jine}/2).</div>` : ""}
@@ -645,6 +725,27 @@ function robotiText(r) {   // kolo 6: říct, jestli se roboti v tomhle státě 
   const bez = provoz(Object.assign(JSON.parse(JSON.stringify(st)), {roboti: false}), r.stat).mil, n = r.polozky[0][1] - bez;
   return n > 0 ? ` 🤖 Roboti vám tu přinesou ${mil(n)} ročně navíc.` : ` 🤖 Tady roboti nepomohli (${n ? mil(n) : "0 mil."} ročně) – práce je tu levná nebo chybějí odborníci.`;
 }
+// Filip 13. 12.: „chci, aby se naučili pojmy z hospodářství“ → v rocích 2–4 jeden pojem navázaný na to, co se právě stalo
+const POJMY = {
+  tricka:  {2: "<b>Mzda</b> = peníze, které firma platí pracovníkům. Když mzdy rostou, rostou <b>náklady</b> a zisk klesá.",
+            3: "<b>Automatizace</b> = práci lidí převezmou stroje a roboti. Vyplatí se hlavně tam, kde jsou mzdy vysoké.",
+            4: "<b>Export</b> (vývoz) = zboží, které stát prodá do ciziny. <b>Import</b> (dovoz) = zboží, které koupí z ciziny. Oblečení je pro Bangladéš hlavní export."},
+  auta:    {2: "<b>Mzda</b> = peníze, které firma platí pracovníkům. Když mzdy rostou, rostou <b>náklady</b> a zisk klesá.",
+            3: "<b>Automatizace</b> = práci lidí převezmou stroje a roboti. Vyplatí se hlavně tam, kde jsou mzdy vysoké.",
+            4: "<b>Poptávka</b> = kolik toho lidé chtějí koupit. Když poptávka roste, firma prodá víc a vydělá víc."},
+  ryze:    {2: "<b>Mzda</b> = peníze, které firma platí pracovníkům – i lidem na poli. Když mzdy rostou, rostou <b>náklady</b> a zisk klesá.",
+            3: "<b>Zemědělství</b> – v chudých státech pracuje na poli hodně lidí, často ručně. Čím víc lidí v zemědělství, tím je stát chudší.",
+            4: "<b>Export</b> (vývoz) = zboží, které stát prodá do ciziny. <b>Import</b> (dovoz) = zboží, které koupí z ciziny. Indie rýži exportuje, Bangladéš ji musí i importovat."},
+  cipy:    {2: "<b>Kvalifikovaná pracovní síla</b> = vzdělaní lidé, kteří umí složitou práci – inženýři, technici, programátoři.",
+            3: "<b>Investice</b> = peníze vložené do továrny nebo strojů, aby se později vrátily jako zisk. Továrna na čipy stojí miliardy.",
+            4: "<b>Poptávka</b> = kolik toho lidé chtějí koupit. Když poptávka po mobilech roste, firma prodá víc čipů."},
+  pristav: {2: "<b>Export</b> (vývoz) = zboží, které stát prodá do ciziny. <b>Import</b> (dovoz) = zboží, které koupí z ciziny. Přístavem projde obojí.",
+            3: "<b>Automatizace</b> = práci lidí převezmou stroje a počítače. Ve velkých přístavech už jeřáby často řídí počítače.",
+            4: "<b>HDP</b> = hodnota všeho, co stát za rok vyrobí. Malý Singapur má HDP na obyvatele mezi nejvyššími na světě – vydělává na obchodu a službách."},
+  ropa:    {2: "<b>Poptávka</b> = kolik toho lidé chtějí koupit. Když poptávka po ropě roste, roste i její <b>cena</b>.",
+            3: "<b>Export</b> (vývoz) = zboží, které stát prodá do ciziny. Stát, který žije z exportu jedné suroviny, je zranitelný – když ji svět přestane kupovat, chudne.",
+            4: "<b>HDP</b> = hodnota všeho, co stát za rok vyrobí. Saúdská Arábie má vysoké HDP na obyvatele hlavně díky exportu ropy."},
+};
 function vysledek(r) {
   const B = BYZNYSY[st.b], f = hodnotyStatu(st, r.stat), w = vahy(st);
   const trefa = r.duvody.filter(k => B.duvody.includes(k));
@@ -656,6 +757,7 @@ function vysledek(r) {
     ${r.duvody.length ? `<div>Důvody: ${r.duvody.map(k => FAKTORY[FI[k]].ik).join(" ")} → trefili jste <b>${trefa.length} ze 2</b>${r.rok > 1 ? " (body za důvody jsou jen v 1. roce)" : ""}. Nejdůležitější pro váš byznys: ${B.duvody.map(k => FAKTORY[FI[k]].ik + " " + FAKTORY[FI[k]].nazev).join(", ")}.</div>` : ""}
     ${r.rok === 1 ? nejlepsiHtml(r) + `<div class="pravidlo" style="font-size:.95em;max-width:none">📝 Pravidlo: ${PRAVIDLO[st.b].split(/(?<=\.) /)[0]}</div>` : ""}
     <div class="fakt">${FAKTORY.map((x, i) => `<span class="${B.duvody.includes(x.k) ? "pot" : ""}">${x.ik} ${x.nazev}</span><span>${i === {ropa: 2, ryze: 2, more: 3}[B.zamek] ? (r.proc === "zamek" ? "✗" : (i === 3 ? body(f[i]) + " " : "") + "✓") : body(f[i])}</span>`).join("")}</div>
+    ${(POJMY[st.b] || {})[r.rok] ? `<div class="pojem">📘 ${POJMY[st.b][r.rok]}</div>` : ""}
     <div class="dole"><button class="tl hl" id="dal">${posledni ? "Výsledek hry →" : `Rok ${st.rok} →`}</button></div>`;
   $("dal").onclick = () => posledni ? konec() : novyRok();
 }
@@ -670,7 +772,7 @@ const PRAVIDLO = {
 function konec() {
   faze = null;
   const h = hodnoceni(st.celkem, CHYTRY.mil, jakHrali()), B = BYZNYSY[st.b];
-  $("konec").innerHTML = `<div class="hod">${h.ik}</div><h1>${h.nazev}</h1>
+  $("konec").innerHTML = `<svg class="pristav" aria-hidden="true"><use href="#pristav"/></svg><div class="hod">${h.ik}</div><h1>${h.nazev}</h1>
     <p style="font-size:1.3em;margin:0">${B.ik} ${B.nazev}: ${st.celkem < 0 ? "prodělali" : "vydělali"} jste <b>${Math.abs(st.celkem)} mil. USD</b></p>
     <p style="margin:0">${st.celkem < 0 ? "" : `To je <b>${h.pr} %</b> nejlepšího možného výsledku (${CHYTRY.mil} mil.).`} ${h.veta}</p>
     <table class="konec-t">${st.historie.map(r => `<tr><td>Rok ${r.rok}</td><td>${STATY[r.stat].jm}</td><td class="n">${mil(r.zisk)}</td></tr>`).join("")}</table>
