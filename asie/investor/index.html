@@ -490,21 +490,26 @@ const POZN = {
   "ryze-10": "Laos pěstuje rýži hlavně pro sebe. Nemá moře, takže vozit ji do světa je drahé.",
   "ryze-7": "Bangladéš pěstuje hodně rýže, ale sní ji sám – ještě ji musí dovážet.",
   "ryze-13": "Čína pěstuje hodně rýže, ale skoro všechnu sní sama – na vývoz zbývá málo.",
-  "tricka-13": "Čína vyváží hodně oblečení, ale práce je tu dražší než v Bangladéši a Vietnamu – šicí dílny se stěhují tam.",
   "cipy-6": "Indie má hodně programátorů, ale továren na čipy je tu zatím málo – chybějí přesné stroje.",
 };
 function proc(r) {
   const B = BYZNYSY[st.b], c = r.stat;
   if (r.proc !== "valka" && POZN[st.b + "-" + c]) return POZN[st.b + "-" + c];
+  // kolo 5: věta o Číně u triček musí platit i po zdražení v Bangladéši
+  if (st.b === "tricka" && c === 13) return st.zdrazeno[7] ? "Čína vyváží hodně oblečení. Moře a klid tu jsou, ale šicí dílny ve velkém už mají Bangladéš a Vietnam." : "Čína vyváží hodně oblečení, ale práce je tu dražší než v Bangladéši – šicí dílny se stěhují tam.";
   if (r.proc === "zamek") return {ropa: "Ropy je tu málo – na vývoz to nestačí.", ryze: "Tady se rýže ve velkém na vývoz nepěstuje.", more: "Stát nemá moře – lodě k vám nedoplují."}[B.zamek];
   if (r.proc === "valka") return "V zemi se bojuje – firma nemohla pracovat.";
-  if (r.rok > 1 && st.zdrazeno[c]) return "Práce tu zdražila – dělníci chtějí vyšší mzdy, proto vyděláte méně." + (B.umi[c] ? " " + B.umi[c] : "");
+  if (r.rok > 1 && st.zdrazeno[c]) return "Práce tu zdražila – " + (st.b === "ryze" ? "lidé odcházejí z polí do měst" : "dělníci chtějí vyšší mzdy") + ", proto vyděláte méně." + (B.umi[c] ? " " + B.umi[c] : "");
   const f = hodnotyStatu(st, c), w = vahy(st);
   const idx = [0, 1, 3, 4].filter(i => w[i] > 0);
   if (r.proc === "slabe") { const i = idx.reduce((a, b) => (4 - f[b]) * w[b] > (4 - f[a]) * w[a] ? b : a); return PROC[FAKTORY[i].k][1]; }   // největší chybějící kus (kolo 3: u čipů vycházela „drahá práce“ místo odborníků)
-  const malo = r.polozky[0][1] < 5 ? "Firma se sotva uživila. " : "";
-  if (B.umi[c]) return malo + B.umi[c];
-  const i = idx.reduce((a, b) => f[b] * w[b] > f[a] * w[a] ? b : a); return malo + PROC[FAKTORY[i].k][0];
+  const plus = idx.reduce((a, b) => f[b] * w[b] > f[a] * w[a] ? b : a), dobre = B.umi[c] || PROC[FAKTORY[plus].k][0];
+  if (r.polozky[0][1] >= 5) return dobre;
+  // malý zisk: co pomohlo, ale co chybí (kolo 5: samotná pochvala nevysvětlila proč)
+  const zbyle = idx.filter(i => i !== plus), minus = zbyle.length ? zbyle.reduce((a, b) => (4 - f[b]) * w[b] > (4 - f[a]) * w[a] ? b : a) : -1;
+  if (minus < 0 || (4 - f[minus]) * w[minus] <= 0) return "Firma se sotva uživila. " + dobre;
+  const m = PROC[FAKTORY[minus].k][1];
+  return "Firma se sotva uživila. " + dobre.replace(/\.$/, "") + ", ale " + m[0].toLowerCase() + m.slice(1);
 }
 function vysledek(r) {
   const B = BYZNYSY[st.b], f = hodnotyStatu(st, r.stat), w = vahy(st);
@@ -595,7 +600,7 @@ function souhrnText() {
   const rob = st.historie.find(r => r.polozky.some(p => p[0] === "Roboti"));
   return [
     `INVESTOR V ASII – ${ODP.jmena}, ${ODP.trida} (dohraná hra č. ${ODP.pokus} v této záložce)`,
-    `RYCHLE: ${st.celkem < 0 ? "krach" : h.pr + " %"} · důvody v 1. roce ${trefa1}/2 · přenos na jiný byznys ${dve}/2 · přečteno ${precteno.size} států · ${cas}`,
+    `RYCHLE: ${st.celkem < 0 ? "krach" : h.pr + " %"} · důvody v 1. roce ${trefa1}/2 · přenos na jiný byznys ${dve}/2 · přečtené karty: ${precteno.size} · ${cas}`,
     `Byznys: ${BKLIC.indexOf(st.b) + 1}. ${B.nazev}`,
     `Výsledek: ${st.celkem} mil. USD${st.celkem < 0 ? "" : ` = ${h.pr} % nejlepšího možného výsledku`} → ${h.nazev}`,
     `Cesta: ${st.historie.map(r => STATY[r.stat].jm + " (" + mil(r.zisk) + ")").join(" → ")}`,
