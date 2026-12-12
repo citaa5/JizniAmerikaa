@@ -76,6 +76,20 @@ td.n{text-align:right;font-weight:bold;white-space:nowrap}
 .hod{font-size:4.5em;line-height:1}
 .konec-t{max-width:70vw}
 .pravidlo{background:#fff;border-left:8px solid var(--terakota);padding:1vh 1.5vw;border-radius:6px;font-size:1.15em;max-width:70vw}
+.pobidka{background:#fbf3df;border-left:6px solid var(--zlata);padding:.6vh .8vw;border-radius:6px;font-size:.92em}
+/* dotazník */
+#dotaznik{flex-direction:column;align-items:center;padding:2vh 4vw;gap:1.2vh;overflow-y:auto}
+.dform{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 2.5vw;width:100%;max-width:1100px;background:#fff;border-radius:10px;box-shadow:0 1px 3px #0002;padding:2vh 2vw}
+.dform label,.dform .ot{font-weight:bold;color:var(--inkoust);display:block;margin-bottom:.3em}
+.dform input[type=text],.dform textarea,.dform select{width:100%;font:inherit;padding:.3em .4em;border:2px solid #cfc5b1;border-radius:6px}
+.dform textarea{height:5.2em;resize:none}
+.hv{display:flex;gap:.4em}
+.hv button{width:2.3em;height:2.3em;border-radius:50%;border:2px solid var(--inkoust);background:#fff;color:var(--inkoust);font-weight:bold}
+.hv button.on{background:var(--inkoust);color:#fff}
+.hv-p{font-size:.8em;color:var(--sede)}
+.dform .duv button{font-size:.75em}
+.souhrn{width:100%;max-width:1100px;background:#fff;border-radius:10px;border-left:10px solid var(--inkoust);padding:1.5vh 2vw;white-space:pre-wrap;font-family:Georgia,serif;font-size:.92em;max-height:58vh;overflow-y:auto}
+.chyba{color:var(--terakota);font-weight:bold}
 </style></head><body>
 
 <section id="uvod" class="obr akt">
@@ -107,6 +121,7 @@ td.n{text-align:right;font-weight:bold;white-space:nowrap}
 </section>
 
 <section id="konec" class="obr"></section>
+<section id="dotaznik" class="obr"></section>
 
 <script>
 // Hra „Investor v Asii“ – model (data + výpočet). Filip 12. 12. 2026, návrh z konzultace s Gemini
@@ -314,18 +329,22 @@ const mil = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x) + " mil.";
 const body = b => Array.from({length: 5}, (_, i) => `<span class="bod${i < b ? " pl" : ""}"></span>`).join("");
 
 let st = null, CHYTRY = null, faze = null, oznaceny = null, duvody = [], roboti = false, bonusRoku = 0;
+let startCas = 0, konecCas = 0, prohlednute = new Set(), precteno = new Set(), vidiTed = new Set(), pobidek = 0, pobidkaTed = false, karta = null;
+const CTENI = 3000;   // karta otevřená aspoň 3 s = „přečtená“ (Gemini: jinak stačí naslepo proklikat 2 státy)
+function zavriKartu() { if (karta && Date.now() - karta.t >= CTENI) { precteno.add(karta.c); if (faze === "vyber") vidiTed.add(karta.c); } karta = null; }
+const LAKAVE = [13, 16];   // Čína a Japonsko – žáci je volí ze zvyku (Filip 12. 12.: „ať to nejsou vždy tyhle 2 státy“)
 
 // úvod
 for (const f of FAKTORY) $("pet").insertAdjacentHTML("beforeend", `<div class="fk"><div class="ik">${f.ik}</div><b>${f.nazev}</b><span>${f.veta}</span></div>`);
 BKLIC.forEach((b, i) => { const t = document.createElement("button"); t.textContent = i + 1; t.onclick = () => zacni(b); $("cisla").appendChild(t); });
 $("los").onclick = () => zacni(BKLIC[Math.floor(Math.random() * BKLIC.length)]);
 function zacni(b) {
-  st = novyStav(b); CHYTRY = chytry(b);
+  st = novyStav(b); CHYTRY = chytry(b); konecCas = 0; ODP = null;
   const B = BYZNYSY[b];
   $("bkarta").innerHTML = `<div class="ik">${B.ik}</div><h2>${BKLIC.indexOf(b) + 1}. ${B.nazev}</h2><p>${B.popis}</p>`;
   ukaz("byznys");
 }
-$("start").onclick = () => { ukaz("hra"); novyRok(); };
+$("start").onclick = () => { startCas = Date.now(); prohlednute = new Set(); precteno = new Set(); pobidek = 0; karta = null; ukaz("hra"); novyRok(); };
 
 // mapa
 const G = {}, Z = {};
@@ -378,7 +397,7 @@ function zpetNaUdalost() {
   $("stehuj").onclick = () => vyberStatu(true);
 }
 function vyberStatu(stehovani) {
-  faze = "vyber"; kresliMapu(); lista();
+  faze = "vyber"; vidiTed = new Set(); pobidkaTed = false; karta = null; kresliMapu(); lista();
   $("panel").innerHTML = `<h2>Rok ${st.rok}${stehovani ? " – stěhování" : ""}</h2>
     <p style="margin:0">👈 Klikněte na mapě na stát, kde postavíte ${stehovani ? "novou " : ""}firmu.</p>
     <div class="mala">Na listu máte tabulku se všemi státy.</div>
@@ -388,17 +407,23 @@ function vyberStatu(stehovani) {
 function klik(c) {
   if (faze !== "vyber" || c === st.stat) return;
   oznaceny = c; duvody = duvody.slice(0, 2); kresliMapu();
+  zavriKartu(); prohlednute.add(c); karta = {c, t: Date.now()};
   const s = K[c];
+  // Japonsko / Čína: nejdřív si přečíst aspoň 2 jiné státy (v této hře, karta otevřená aspoň 3 s)
+  const jine = [...precteno].filter(x => !LAKAVE.includes(x)).length;
+  const brzda = LAKAVE.includes(c) && jine < 2;
+  if (brzda && !pobidkaTed) { pobidek++; pobidkaTed = true; }
   $("panel").innerHTML = `<h2>${c}. ${s.jm}</h2>
     <div class="scard"><div><b>Bohatství:</b> ${body(s.b)} <span class="mala">Česko ${body(D.cesko_b)}</span></div>
     <div><b>Na poli pracuje:</b> ${s.zem} lidí · <b>Moře:</b> ${STATY[c].f[3] >= 4 ? "ano" : "ne"}</div>
     <ul>${s.co.map(x => `<li>${x}</li>`).join("")}</ul></div>
     ${s.foto ? `<figure class="foto"><img src="${s.foto.src}" alt="${s.foto.popisek}"><figcaption>${s.foto.popisek} <span>· foto ${s.foto.autor}, ${s.foto.licence}, Wikimedia Commons</span></figcaption></figure>` : ""}
+    ${brzda ? `<div class="pobidka">👍 ${s.jm} je silný stát. Než tu postavíte, porovnejte ho aspoň se <b>2 jinými státy</b> – otevřete jejich kartu a přečtěte si ji (${jine}/2).</div>` : ""}
     <div><b>Které 2 věci rozhodly?</b></div>
     <div class="duv">${FAKTORY.map(f => `<button data-k="${f.k}"><span class="ik">${f.ik}</span>${f.nazev}</button>`).join("")}</div>
     <div class="dole"><button class="tl hl" id="go" disabled>Postavit firmu a spustit rok ${st.rok} →</button>${st.stat ? '<button class="tl" id="zpet">← Zpět</button>' : ""}</div>`;
   if (st.stat) $("zpet").onclick = () => zpetNaUdalost();
-  const tl = () => { document.querySelectorAll(".duv button").forEach(b => b.classList.toggle("on", duvody.includes(b.dataset.k))); $("go").disabled = duvody.length !== 2; };
+  const tl = () => { document.querySelectorAll(".duv button").forEach(b => b.classList.toggle("on", duvody.includes(b.dataset.k))); $("go").disabled = duvody.length !== 2 || brzda; };
   document.querySelectorAll(".duv button").forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     duvody = duvody.includes(k) ? duvody.filter(x => x !== k) : duvody.length < 2 ? [...duvody, k] : [duvody[1], k];
@@ -408,6 +433,7 @@ function klik(c) {
   $("go").onclick = () => spust(c);
 }
 function spust(c) {
+  zavriKartu();
   const r = odehrajRok(st, {stat: c, roboti, duvody}, bonusRoku);
   faze = "vysledek"; oznaceny = null; kresliMapu(); lista(); vysledek(r);
 }
@@ -437,7 +463,7 @@ function vysledek(r) {
     <div class="proc">${proc(r)}${r.polozky.some(p => p[0] === "Roboti") ? " 🤖 Roboti se vyplatí hlavně tam, kde je práce drahá a jsou odborníci." : ""}</div>
     <table>${r.polozky.map(p => `<tr><td>${p[0]}</td><td class="n">${mil(p[1])}</td></tr>`).join("")}</table>
     ${r.duvody.length ? `<div>Důvody: ${r.duvody.map(k => FAKTORY[FI[k]].ik).join(" ")} → trefili jste <b>${trefa.length} ze 2</b>. Nejdůležitější pro váš byznys: ${B.duvody.map(k => FAKTORY[FI[k]].ik + " " + FAKTORY[FI[k]].nazev).join(", ")}.</div>` : ""}
-    <div class="fakt">${FAKTORY.map((x, i) => `<span class="${B.duvody.includes(x.k) ? "pot" : ""}">${x.ik} ${x.nazev}</span><span>${i === 2 && B.zamek ? (r.proc === "zamek" ? "✗" : "✓") : body(f[i])}</span>`).join("")}</div>
+    <div class="fakt">${FAKTORY.map((x, i) => `<span class="${B.duvody.includes(x.k) ? "pot" : ""}">${x.ik} ${x.nazev}</span><span>${i === {ropa: 2, ryze: 2, more: 3}[B.zamek] ? (r.proc === "zamek" ? "✗" : "✓") : body(f[i])}</span>`).join("")}</div>
     <div class="dole"><button class="tl hl" id="dal">${posledni ? "Výsledek hry →" : `Rok ${st.rok} →`}</button></div>`;
   $("dal").onclick = () => posledni ? konec() : novyRok();
 }
@@ -458,10 +484,94 @@ function konec() {
     <table class="konec-t">${st.historie.map(r => `<tr><td>Rok ${r.rok}</td><td>${STATY[r.stat].jm}</td><td class="n">${mil(r.zisk)}</td></tr>`).join("")}</table>
     <div class="mala">Chytrý investor: ${CHYTRY.cesta.join(" → ")}</div>
     <div class="pravidlo">📝 ${PRAVIDLO[st.b]}</div>
-    <p style="margin:0"><b>Nahlaste učiteli:</b> byznys č. ${BKLIC.indexOf(st.b) + 1}, ${st.celkem} mil., ${h.pr} %</p>
-    <button class="tl" id="znovu">Hrát znovu</button>`;
+    <div style="display:flex;gap:1vw"><button class="tl hl velke" id="kdot">📋 Hodnocení pro učitele →</button><button class="tl" id="znovu">Hrát znovu</button></div>`;
   $("znovu").onclick = () => { st = null; ukaz("uvod"); };
+  $("kdot").onclick = dotaznik;
+  if (!konecCas) { konecCas = Date.now(); st.pokus = (+sessionStorage.getItem("investor-pokus") || 0) + 1; sessionStorage.setItem("investor-pokus", st.pokus); }
   ukaz("konec");
+}
+
+// ── hodnoticí dotazník: sebehodnocení + co se naučili + údaje ze hry → text do Google učebny ──
+let ODP = null;
+function hvezdy(id, popis) {
+  return `<div class="hv" id="${id}">${[1, 2, 3, 4, 5].map(i => `<button data-v="${i}">${i}</button>`).join("")}</div><div class="hv-p">${popis}</div>`;
+}
+function dotaznik() {
+  ODP = ODP && ODP.hra === st ? ODP : {hra: st, snaha: 0, spoluprace: 0, dve: [], dve1: null, jmena: "", trida: "", proc: "", priste: "", pokus: st.pokus || 1};
+  $("dotaznik").innerHTML = `<h1 style="font-size:1.6em">📋 Hodnocení pro učitele</h1>
+    <div class="mala">Vyplňte spolu ve dvojici. Údaje ze hry se doplní samy. Nic se nikam neposílá – text na konci zkopírujete do Google učebny.</div>
+    <div class="dform">
+      <div><label for="jm">Jména (oba)</label><input type="text" id="jm" maxlength="80" placeholder="např. Jana a Petr"></div>
+      <div><label for="tr">Třída</label><select id="tr"><option value="">–</option>${["8.A", "8.B", "8.C"].map(t => `<option ${ODP.trida === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div><span class="ot">Jak moc jsme se snažili?</span>${hvezdy("hsn", "1 = vůbec, klikali jsme naslepo · 5 = četli jsme karty a přemýšleli")}</div>
+      <div><span class="ot">Jak nám šla spolupráce?</span>${hvezdy("hsp", "1 = hrál jen jeden · 5 = rozhodovali jsme spolu")}</div>
+      <div style="grid-column:1/-1"><span class="ot">Které 2 věci jsou pro náš byznys (${BYZNYSY[st.b].ik} ${BYZNYSY[st.b].nazev}) nejdůležitější?${ODP.dve1 ? ' <span class="mala">(zamčeno po první odpovědi)</span>' : ""}</span>
+        <div class="duv" id="ddv">${FAKTORY.map(f => `<button data-k="${f.k}"><span class="ik">${f.ik}</span>${f.nazev}</button>`).join("")}</div></div>
+      <div><label for="dpr">Proč jsme ${st.celkem < 0 ? "prodělali" : "vydělali"}? (1–2 věty)</label><textarea id="dpr" maxlength="300"></textarea></div>
+      <div><label for="dpi">Co bychom příště udělali jinak?</label><textarea id="dpi" maxlength="300"></textarea></div>
+    </div>
+    <div id="dchyba" class="chyba"></div>
+    <div style="display:flex;gap:1vw"><button class="tl" id="dzpet">← Zpět na výsledek</button><button class="tl hl velke" id="dhot">Hotovo – ukázat souhrn →</button></div>`;
+  $("jm").value = ODP.jmena; $("dpr").value = ODP.proc; $("dpi").value = ODP.priste;
+  const hv = (id, klic) => { const z = () => document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle("on", +b.dataset.v === ODP[klic]));
+    document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { ODP[klic] = +b.dataset.v; z(); }); z(); };
+  hv("hsn", "snaha"); hv("hsp", "spoluprace");
+  const dz = () => document.querySelectorAll("#ddv button").forEach(b => b.classList.toggle("on", ODP.dve.includes(b.dataset.k)));
+  document.querySelectorAll("#ddv button").forEach(b => b.onclick = () => { if (ODP.dve1) return; const k = b.dataset.k;
+    ODP.dve = ODP.dve.includes(k) ? ODP.dve.filter(x => x !== k) : ODP.dve.length < 2 ? [...ODP.dve, k] : [ODP.dve[1], k]; dz(); });
+  dz();
+  const uloz = () => { ODP.jmena = $("jm").value.trim(); ODP.trida = $("tr").value; ODP.proc = $("dpr").value.trim(); ODP.priste = $("dpi").value.trim(); };
+  $("dzpet").onclick = () => { uloz(); ukaz("konec"); };
+  $("dhot").onclick = () => {
+    uloz();
+    const chybi = [!ODP.jmena && "jména", !ODP.trida && "třída", !ODP.snaha && "snaha", !ODP.spoluprace && "spolupráce", ODP.dve.length !== 2 && "2 věci", ODP.proc.length < 10 && "proč (aspoň jedna věta)"].filter(Boolean);
+    if (chybi.length) { $("dchyba").textContent = "Doplňte: " + chybi.join(", "); return; }
+    if (!ODP.dve1) ODP.dve1 = ODP.dve.slice();   // odpověď na 2 věci se po souhrnu už nedá opravit
+    souhrn();
+  };
+  ukaz("dotaznik");
+}
+function souhrnText() {
+  const B = BYZNYSY[st.b], h = hodnoceni(st.celkem, CHYTRY.mil), F = k => FAKTORY[FI[k]].nazev;
+  const sek = Math.round((konecCas - startCas) / 1000), cas = `${Math.floor(sek / 60)} min ${sek % 60} s`;
+  const r1 = st.historie[0], trefa1 = r1.duvody.filter(k => B.duvody.includes(k)).length;
+  const dve = ODP.dve1.filter(k => B.duvody.includes(k)).length;
+  const stehovani = st.historie.filter((r, i) => i > 0 && r.stat !== st.historie[i - 1].stat).length;
+  const rob = st.historie.find(r => r.polozky.some(p => p[0] === "Roboti"));
+  return [
+    `INVESTOR V ASII – ${ODP.jmena}, ${ODP.trida} (dohraná hra č. ${ODP.pokus} v této záložce)`,
+    `Byznys: ${BKLIC.indexOf(st.b) + 1}. ${B.nazev}`,
+    `Výsledek: ${st.celkem} mil. USD = ${h.pr} % chytrého investora → ${h.nazev}`,
+    `Cesta: ${st.historie.map(r => STATY[r.stat].jm + " (" + mil(r.zisk) + ")").join(" → ")}`,
+    `Chytrý investor: ${CHYTRY.cesta.join(" → ")} (${CHYTRY.mil} mil.)`,
+    ``,
+    `JAK HRÁLI (počítá hra)`,
+    `• prohlédnuté státy: ${prohlednute.size} z 16, z toho čtené aspoň 3 s: ${precteno.size}`,
+    `• důvody v 1. roce: ${r1.duvody.map(F).join(" + ")} → ${trefa1} ze 2 správně`,
+    `• stěhování: ${stehovani}× · roboti: ${rob ? "ano (rok " + rob.rok + ")" : "ne"}`,
+    `• čas hry: ${cas}${pobidek ? ` · hra je ${pobidek}× poslala porovnat Japonsko / Čínu s jinými státy` : ""}`,
+    ``,
+    `SEBEHODNOCENÍ`,
+    `• snaha: ${ODP.snaha}/5 · spolupráce: ${ODP.spoluprace}/5`,
+    `• 2 nejdůležitější věci: ${ODP.dve1.map(F).join(" + ")} → ${dve} ze 2 správně`,
+    `• proč: ${ODP.proc}`,
+    `• příště jinak: ${ODP.priste || "–"}`,
+  ].join("\n");
+}
+function souhrn() {
+  const t = souhrnText();
+  $("dotaznik").innerHTML = `<h1 style="font-size:1.6em">📋 Souhrn pro učitele</h1>
+    <div class="souhrn" id="stext"></div>
+    <div class="mala">Zkopírujte a vložte do Google učebny do úkolu <b>Investor v Asii</b> (soukromý komentář nebo odevzdání).</div>
+    <div style="display:flex;gap:1vw;align-items:center"><button class="tl" id="supr">← Upravit odpovědi</button><button class="tl hl velke" id="skop">📋 Zkopírovat</button><span id="sok" class="mala"></span><button class="tl" id="sznovu">Hrát znovu</button></div>`;
+  $("stext").textContent = t;
+  $("supr").onclick = dotaznik;
+  $("sznovu").onclick = () => { st = null; ukaz("uvod"); };
+  $("skop").onclick = async () => {
+    try { await navigator.clipboard.writeText(t); $("sok").textContent = "✔ Zkopírováno – vložte do Google učebny."; }
+    catch (e) { const r = document.createRange(); r.selectNodeContents($("stext")); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      $("sok").textContent = "Text je označený – zkopírujte ho Ctrl+C."; }
+  };
 }
 </script>
 </body></html>
