@@ -10,7 +10,7 @@
   --papir:#eef3f2;--inkoust:var(--more);--terakota:var(--oranz);--zlata:var(--zluta)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--more);color:var(--ink);
-  font-family:Roboto,"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:clamp(15px,min(1.42vw,2.7vh),23px);line-height:1.35}
+  font-family:Roboto,"Segoe UI","Noto Sans",system-ui,sans-serif;font-size:clamp(14px,min(1.42vw,2.7vh),46px);line-height:1.35}
 button{font-family:inherit;font-size:1em;cursor:pointer}
 .obr{display:none;height:100vh;position:relative;overflow:hidden}
 .obr.akt{display:flex}
@@ -24,7 +24,7 @@ b{font-weight:700}
 .tl.hl{background:var(--oranz);color:#fff;box-shadow:0 4px 0 var(--oranz2)}
 .tl.hl:active:not(:disabled){box-shadow:0 1px 0 var(--oranz2)}
 .tl:disabled{opacity:.4;cursor:default}
-.tl.hl:disabled{opacity:1;background:#6d8a90;box-shadow:0 4px 0 #4a666c;color:#dbe7e9}
+.tl.hl:disabled{opacity:1;background:#c9d6d8;box-shadow:0 4px 0 #8ea3a7;color:#34494e}
 .tl.velke{font-size:1.2em;padding:.55em 1.5em}
 #los{font-size:1.4em}
 .tl:focus-visible,.chip:focus-visible,.duv button:focus-visible,.otazka button:focus-visible{outline:3px solid var(--zluta);outline-offset:2px}
@@ -38,7 +38,8 @@ b{font-weight:700}
 @keyframes kour{from{transform:translate(0,0) scale(.6);opacity:.9}to{transform:translate(18px,-30px) scale(1.6);opacity:0}}
 .vlny{position:absolute;left:0;right:0;bottom:0;width:100%;height:8vh;pointer-events:none;z-index:0}
 /* opakování */
-#opak{flex-direction:column;align-items:center;gap:1.6vh;padding:2.6vh 3vw 9vh;text-align:center;color:#fff}
+#opak{flex-direction:column;align-items:center;gap:1.6vh;padding:2.6vh 3vw 6vh;text-align:center;color:#fff}
+#opak > *{flex:none}
 #opak > p{color:#d4eef1}
 .ochips{display:flex;flex-wrap:wrap;gap:.5vw;justify-content:center;min-height:2.4em}
 .ochips .mala{color:#d4eef1}
@@ -49,8 +50,8 @@ b{font-weight:700}
 .chip.ok{background:#d9f2e2;color:#0e5a30}
 .chip.ne{background:var(--cervena);color:#fff}
 .chip.ne::before{border-color:#fff}
-.oskup{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vh 1vw;width:100%}
-.osk{--c:var(--oranz);background:#fff;border-radius:10px;padding:0 0 .7vh;min-height:21vh;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.5vh;
+#opak > .oskup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:1.2vh 1vw;width:100%;flex:1 1 0;min-height:0}
+.osk{--c:var(--oranz);background:#fff;border-radius:10px;padding:0 0 .7vh;min-height:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:.5vh;
   box-shadow:0 5px 0 #0003;overflow:hidden;transition:transform .1s}
 .osk:hover{transform:translateY(-2px)}
 .osk:nth-child(2){--c:var(--modra)} .osk:nth-child(3){--c:#3b3f45} .osk:nth-child(4){--c:var(--cervena)}
@@ -153,7 +154,7 @@ td.n{text-align:right;font-weight:700;white-space:nowrap}
 /* dotazník a souhrn – světlé, ať se dobře píše */
 #dotaznik{flex-direction:column;align-items:center;padding:2vh 4vw;gap:1.2vh;overflow-y:auto;background:var(--papir)}
 #dotaznik h1{color:var(--more)}
-.dform{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 2.5vw;width:100%;max-width:1100px;background:#fff;border-radius:14px;box-shadow:0 4px 0 #0000001a;padding:2vh 2vw}
+.dform{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 2.5vw;width:100%;max-width:50em;background:#fff;border-radius:14px;box-shadow:0 4px 0 #0000001a;padding:2vh 2vw}
 .dform label,.dform .ot{font-weight:700;color:var(--more);display:block;margin-bottom:.3em}
 .dform input[type=text],.dform textarea,.dform select{width:100%;font:inherit;padding:.3em .5em;border:2px solid #d4dee0;border-radius:8px}
 .dform input[type=text]:focus,.dform textarea:focus,.dform select:focus{outline:none;border-color:var(--oranz)}
@@ -163,7 +164,9 @@ td.n{text-align:right;font-weight:700;white-space:nowrap}
 .hv button.on{background:var(--oranz);border-color:var(--oranz);color:#fff}
 .hv-p{font-size:.8em;color:var(--sede)}
 .dform .duv button{font-size:.75em}
-.souhrn{width:100%;max-width:1100px;background:#fff;border-radius:14px;border:2px dashed #b9c9cc;padding:1.5vh 2vw;white-space:pre-wrap;font-family:inherit;font-size:.9em;max-height:58vh;overflow-y:auto}
+.souhrn{width:100%;max-width:50em;background:#fff;border-radius:14px;border:2px dashed #b9c9cc;padding:1.5vh 2vw;white-space:pre-wrap;font-family:inherit;font-size:.9em;max-height:58vh;overflow-y:auto}
+#dotaznik > *{flex:none}
+#dotaznik > .souhrn{flex:1 1 0;min-height:6em;max-height:none!important}
 .chyba{color:var(--cervena);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
