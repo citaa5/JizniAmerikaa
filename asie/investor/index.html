@@ -223,6 +223,11 @@ td.n{text-align:right;font-weight:700;white-space:nowrap}
 .rozh button .mala{font-weight:400}
 .cteni{background:#e8f4ff;border:2px solid #9fd3ff;border-radius:8px;padding:.25em .6em;font-size:.9em}
 .fakt .pot{font-weight:700;color:var(--oranz2)}
+/* 15. 12. čtení textů */
+.ctxt{background:#fffdf5;border:1px solid #e3d7b0;border-radius:10px;padding:.7vh 1vw;line-height:1.42}
+.ctxt p{margin:0 0 .45em}.ctxt p:last-child{margin:0}
+.otazka button:disabled{cursor:default;opacity:.65}
+.otazka button.ok:disabled,.otazka button.ne:disabled{opacity:1}
 /* konec */
 #konec{gap:1.3vh;justify-content:flex-start;padding-top:2.5vh;padding-bottom:0}
 .pristav{height:17vh}
@@ -350,7 +355,7 @@ td.n{text-align:right;font-weight:700;white-space:nowrap}
   <svg class="pristav" aria-hidden="true"><use href="#pristav"/></svg>
   <div class="mala" id="bpor">Váš byznys</div>
   <div class="bkarta" id="bkarta"></div>
-  <p style="margin:0">Přečtete si aspoň 3 státy a jeden vyberete. Pak zaškrtnete <b>2 věci ze 7</b>, kvůli kterým jste ho vybrali.</p>
+  <p style="margin:0">Přečtete si texty aspoň o <b id="bnove">3 státech</b>. Stát se odemkne, až odpovíte na otázku z textu. Pak zaškrtnete <b>2 věci ze 7</b>, kvůli kterým jste ho vybrali.</p>
   <button class="tl hl velke" id="start">Začít rok 1 →</button>
 </section>
 
@@ -638,7 +643,13 @@ const ukaz = id => { klidDo = Date.now() + 400; document.querySelectorAll(".obr"
 const neulozeno = () => st && !(ODP && ODP.hra === serie && ODP.kopirovano);
 // Filip 13. 12. večer: „hra je hrozně krátká, prokliknul jsem ji za 3 minuty“ → 3 byznysy za sebou (každý potřebuje jiné věci)
 // + před první firmou povinně přečíst aspoň 3 státy + 2 nové věci (úřady, zákazníci – overeni2/J_investor_urady_trh.md)
-const SERIE_N = 3, MIN_CTENI = 3;
+const SERIE_N = 3;
+// Filip 15. 12.: „žáci měli hru dohranou za 5 minut, chci, ať musí víc číst“ → stát se odemkne až po textu a otázce na porozumění
+const TEXTY = {"1": {"t": ["V Jemenu se už přes deset let bojuje. Lidé kvůli válce zchudli a asi dva ze tří potřebují pomoc, třeba jídlo nebo léky.", "Většinu rodin živí pole a zvířata. Práce je tu velmi levná a stát leží u moře, takže by se odtud zboží dalo vozit loděmi. Jenže kdo by stavěl továrnu tam, kde ji může zničit válka?"], "o": [["Jemen má moře i levnou práci. Proč tu firmy přesto nestavějí továrny?", "Bojuje se tu a továrna by nebyla v bezpečí.", "Nenašly by tu nikoho, kdo by chtěl pracovat.", "Lodě by odtud neměly kudy odplout.", "Dělníci by tu chtěli příliš vysoké platy."], ["Kolik lidí v Jemenu potřebuje pomoc?", "asi dva ze tří", "asi jeden z deseti", "asi jeden ze sta", "úplně všichni"], ["Z čeho žije většina rodin v Jemenu?", "z polí a chovu zvířat", "z práce v továrnách na auta", "z turistů", "z výroby čipů"]]}, "2": {"t": ["Saúdská Arábie je skoro celá poušť. Na poli tu pracují jen asi 3 lidé ze 100. Bohatství leží pod zemí: žádný jiný stát nevyváží tolik ropy. Těží ji firma Saudi Aramco, která patří hlavně státu.", "Země je členem OPEC. To je spolek států, které se domlouvají, kolik ropy budou těžit. Díky ropě jsou tu lidé asi tak bohatí jako v Česku, a tak za nízký plat pracovat nechtějí."], "o": [["Proč by se tu nevyplatila dílna, která potřebuje levné šičky?", "Stát zbohatl z ropy, takže lidé chtějí slušný plat.", "Stát nemá moře, trička by nebylo jak odvézt.", "V zemi se bojuje.", "Skoro všichni lidé tu pracují na poli."], ["Co je OPEC?", "spolek států, které se domlouvají, kolik ropy budou těžit", "největší ropný přístav na světě", "firma, která v poušti hledá vodu", "saúdské peníze"], ["Komu patří hlavně firma Saudi Aramco?", "státu", "japonské automobilce", "zemědělcům", "Evropské unii"]]}, "3": {"t": ["Kazachstán vydělává hlavně na tom, co vytěží. Ropa tvoří polovinu všeho, co prodá do ciziny. Je také největším těžařem uranu na světě. Uran je palivo pro jaderné elektrárny.", "Má to ale háček. Stát leží uprostřed pevniny a Kaspické moře je uzavřené jako velké jezero, do oceánu se z něj lodí jen tak nedostanete. Ropa proto teče k zákazníkům hlavně potrubím přes cizí státy."], "o": [["Kazachstán leží u Kaspického moře. Proč mu to při prodeji ropy do světa moc nepomůže?", "Moře je uzavřené, ropa musí přes cizí státy.", "V Kaspickém moři se bojuje.", "Ropu potřebuje celou pro své elektrárny.", "Ropa je tu moc drahá na to, aby ji někdo koupil."], ["K čemu se používá uran, který se v Kazachstánu těží?", "jako palivo do jaderných elektráren", "jako hnojivo na pole", "k výrobě oblečení", "jako benzín do aut"], ["Co by se stalo, kdyby svět přestal kupovat ropu?", "Kazachstán by přišel asi o polovinu vývozu.", "Kazachstán by to skoro nepoznal.", "Kazachstán by zbohatl.", "Kazachstán by musel přestat těžit uran."]]}, "4": {"t": ["Asi 90 % Kyrgyzstánu tvoří hory. V nich se těží zlato, které je nejdůležitějším zbožím na vývoz. Největší důl se jmenuje Kumtor.", "Práce je doma málo, a tak statisíce lidí odjely pracovat do Ruska. Část výplaty posílají rodinám. Tyhle peníze tvoří skoro pětinu toho, co země za rok vydělá. Moře stát nemá a cesta se zbožím přes hory je dlouhá a drahá."], "o": [["Proč by bylo pro Kyrgyzstán zlé, kdyby Rusko poslalo cizí dělníky domů?", "Rodiny by přišly o peníze, které jim dělníci posílají.", "Nikdo by už nekupoval ruské zlato.", "V Kyrgyzstánu by nebylo dost dělníků na pole.", "Rusko by zavřelo důl Kumtor."], ["Co Kyrgyzstán nejvíc vyváží?", "zlato", "rýži", "čipy", "elektroauta"], ["Jak vypadá většina území Kyrgyzstánu?", "jsou to hory", "je to poušť u moře", "je to deštný les", "je to rovina s rýžovými poli"]]}, "5": {"t": ["Afghánistán patří k nejchudším státům světa. Na jednoho člověka tu připadá asi 400 dolarů za rok, v Česku přes 30 tisíc. Víc než polovina lidí pracuje v zemědělství.", "Od roku 2021 tu vládne Tálibán. Ten o rok později zakázal pěstovat mák, ze kterého se vyrábí opium, a polí s mákem pak silně ubylo. Česko i USA svým občanům radí, aby do země vůbec nejezdili. Moře Afghánistán nemá."], "o": [["Proč by sem česká firma těžko poslala své odborníky?", "Je to nebezpečné a Česko před cestou varuje.", "Tálibán odborníky z ciziny platí moc draze.", "Odborníků je tu už teď příliš mnoho.", "Do země se dá doplout jen lodí."], ["Co se stalo po zákazu pěstování máku?", "Polí s mákem silně ubylo.", "Polí s mákem přibylo.", "Nezměnilo se vůbec nic.", "Mák začal pěstovat stát."], ["Kde pracuje víc než polovina lidí v Afghánistánu?", "v zemědělství", "v továrnách", "v hotelech a obchodech", "v ropných dolech"]]}, "6": {"t": ["V Indii žije 1,4 miliardy lidí. Je to země dvou světů. Ve městech sídlí velké počítačové firmy, třeba TCS a Infosys, a píšou programy pro zákazníky z celého světa.", "Na vesnicích ale pořád pracuje na poli asi 42 lidí ze 100 a vydělají si málo. Indie vyveze obvykle víc rýže než další tři největší vývozci dohromady. Lidí je tu hodně, a tak je práce levná."], "o": [["Indie má slavné počítačové firmy. Proč je přesto jako celek chudá?", "Obrovská část lidí pracuje na poli a vydělá málo.", "Počítačové firmy patří jiným státům.", "Rýži musí draze kupovat v cizině.", "Žije tu příliš málo lidí."], ["Kolik rýže Indie vyváží?", "víc než další tři největší vývozci dohromady", "žádnou, všechnu sní", "méně než Laos", "jen tolik, co Japonsko"], ["Co dělají firmy TCS a Infosys?", "programy pro počítače", "elektroauta", "trička", "opravují lodě"]]}, "7": {"t": ["Podívejte se doma na cedulky na tričkách. Možná najdete „Made in Bangladesh“. Víc oblečení než Bangladéš vyváží jen Čína. Z každých 100 dolarů, které stát získá vývozem, je přes 80 za oblečení.", "Žije tu 170 milionů lidí a práce je levná. Skoro polovina lidí pracuje na poli. Rýže se tu vypěstuje hodně, ale tolik lidí ji sní všechnu a ještě se musí dovážet. Zboží odvážejí lodě."], "o": [["V čem je pro Bangladéš nebezpečné, že vyváží hlavně oblečení?", "Kdyby ho svět přestal kupovat, přijde o většinu vývozu.", "Nezbude mu oblečení pro vlastní lidi.", "Oblečení nejde vozit lodí.", "Všechno oblečení mu vezme Čína."], ["Proč Bangladéš rýži dováží, když jí tolik vypěstuje?", "Žije tu tolik lidí, že jim vlastní rýže nestačí.", "Všechnu svou rýži prodá do Evropy.", "Lidé tu rýži nejedí.", "Rýže se tu pěstuje jen v horách."], ["Který stát vyváží víc oblečení než Bangladéš?", "Čína", "Japonsko", "Singapur", "žádný"]]}, "8": {"t": ["V Myanmaru převzala v roce 2021 vládu armáda. Tomu se říká vojenský převrat. Od té doby tu probíhá občanská válka, to znamená, že proti sobě bojují lidé z jedné země.", "Stát má moře, úrodná pole a hodně rýže. Skoro polovina lidí pracuje v zemědělství. V horách u hranic se ale pěstuje mák a Myanmar je největším výrobcem opia na světě. Opium je droga."], "o": [["Co je občanská válka?", "Bojují proti sobě lidé ze stejného státu.", "Stát bojuje se sousedem o hranice.", "Občané volí novou vládu.", "Armáda brání zemi před cizím útokem."], ["Kdo převzal v Myanmaru v roce 2021 vládu?", "armáda", "pěstitelé rýže", "Čína", "nový král"], ["Proč tu firmy nestavějí továrny, i když je tu moře a levná práce?", "V zemi se bojuje.", "Nejsou tu žádní lidé.", "Je tu moc drahá půda.", "Stát je příliš bohatý."]]}, "9": {"t": ["Do Thajska přijelo v roce 2024 přes 35 milionů turistů. To je jeden turista na každé dva obyvatele! Vydělávají na nich hotely, restaurace, průvodci i řidiči. Takové práci se říká služby.", "Thajsko zároveň patří mezi tři největší vývozce rýže na světě. Na poli pracují asi 3 lidé z 10. Má moře, a tak se rýže dobře vozí do světa. Horší je, že úředníci tu často chtějí úplatky."], "o": [["Kdo v Thajsku přijde o výdělek jako první, když turisté přestanou jezdit?", "lidé, kteří pracují ve službách", "pěstitelé rýže", "úředníci, kteří berou úplatky", "námořníci, kteří vozí rýži"], ["Kolik turistů přijelo do Thajska v roce 2024?", "asi jeden na každé dva obyvatele", "asi jeden na tisíc obyvatel", "desetkrát víc, než tu žije lidí", "skoro žádní"], ["Co Thajsko hodně vyváží?", "rýži", "ropu", "uran", "zlato"]]}, "10": {"t": ["Laos je hornatý stát bez moře. Z deseti lidí jich skoro sedm pracuje na poli, nejvíc ze všech států v téhle hře. Rýži pěstují hlavně pro sebe.", "Laos ale našel zboží, které nepotřebuje lodě ani kamiony. Na přítocích řeky Mekong postavil přehrady a vodní elektrárny. Elektřinu posílá po drátech sousedům, třeba do Thajska a Vietnamu. Vydělá na ní víc než na jakémkoli jiném zboží."], "o": [["Proč je pro stát bez moře výhodné prodávat právě elektřinu?", "K sousedům se dostane po drátech, lodě nejsou potřeba.", "Elektřinu kupují hlavně námořní lodě.", "Elektřina se dá snadno uložit do kontejnerů.", "Bez moře se nedá prodávat nic jiného."], ["Kde se v Laosu vyrábí elektřina na vývoz?", "v přehradách na přítocích Mekongu", "v elektrárnách na ropu", "v jaderných elektrárnách", "v elektrárnách na mořském pobřeží"], ["Kolik lidí v Laosu pracuje na poli?", "skoro sedm z deseti", "asi tři ze sta", "asi jeden z deseti", "skoro nikdo"]]}, "11": {"t": ["Máte v lavici mobil značky Samsung? Je velká šance, že pochází z Vietnamu. Korejská firma Samsung tu vyrábí asi polovinu svých telefonů. Práce je tu totiž levnější než doma v Koreji a stát má moře a přístavy.", "Vietnam patří i mezi největší vývozce oblečení a bot. A je druhým největším pěstitelem kávy na světě, víc jí vypěstuje jen Brazílie. Díky továrnám země rychle bohatne."], "o": [["Proč korejský Samsung nevyrábí všechny mobily doma v Koreji?", "Ve Vietnamu zaplatí dělníkům méně.", "V Koreji nejsou lidé, kteří mobilům rozumějí.", "Korea nemá moře.", "Ve Vietnamu se prodá nejvíc mobilů na světě."], ["Který stát vypěstuje víc kávy než Vietnam?", "Brazílie", "Čína", "Laos", "Indie"], ["Co Vietnam kromě mobilů hodně vyváží?", "oblečení a boty", "ropu a uran", "letadla", "opium"]]}, "12": {"t": ["Singapur je stát i město zároveň. Žije tu jen 6 milionů lidí, ale jsou asi třikrát bohatší než lidé v Česku. Půdy je tak málo, že na pole zbývá méně než setina území. Přes 90 % jídla proto musí koupit v cizině.", "Z čeho tedy bohatne? Má druhý největší kontejnerový přístav na světě, kde se překládá zboží z jedné lodi na druhou. A úředníci tu skoro neberou úplatky, takže firmy vědí, na čem jsou."], "o": [["Proč Singapur kupuje skoro všechno jídlo v cizině?", "Nemá kde ho pěstovat.", "Lidé tu jsou moc chudí na to, aby pěstovali vlastní.", "Svoje jídlo prodává do Česka.", "Pole mu zničila válka."], ["Co se děje v singapurském přístavu nejčastěji?", "Kontejnery se překládají z lodi na loď.", "Těží se tu ropa.", "Loví se ryby pro celou Asii.", "Staví se tu elektroauta."], ["Proč se firmám v Singapuru dobře podniká?", "Úřady tu fungují skoro bez úplatků.", "Dělníci tu pracují skoro zadarmo.", "Je tu hodně polí.", "Je tu spousta ropy."]]}, "13": {"t": ["Číně se říká továrna světa. Vyrobí víc než čtvrtinu všeho, co vznikne v továrnách na celé planetě, a žádný stát nevyváží víc zboží. Firma BYD prodala v roce 2025 nejvíc elektroaut na světě, předběhla i americkou Teslu.", "Tolik továren a aut spotřebuje hodně ropy, a tak jí Čína dováží nejvíc na světě. Dělníci už nejsou tak levní jako dřív. Proto se dílny na trička stěhují do chudších zemí."], "o": [["Proč se dílny na trička z Číny stěhují pryč?", "Čínští dělníci dnes chtějí vyšší platy než lidé v chudších zemích.", "V Číně došla ropa.", "Čína přestala vyvážet zboží.", "Dílny musely uvolnit místo firmě Tesla."], ["Která firma prodala v roce 2025 nejvíc elektroaut na světě?", "BYD", "Tesla", "Toyota", "Samsung"], ["Čeho Čína dováží nejvíc na světě?", "ropy", "triček", "elektroaut", "mobilů"]]}, "14": {"t": ["Bez malého Tchaj-wanu by nefungovala spousta mobilů a počítačů. Sídlí tu firma TSMC. Jiné firmy si čip jen navrhnou a TSMC jim ho vyrobí. Tomu se říká výroba na zakázku a TSMC v ní má asi 70 % světového trhu.", "Tchaj-wan patří mezi čtyři asijské tygry. Tak se říká malým zemím, které během pár desítek let rychle zbohatly. Pomohli jim vzdělaní lidé a vývoz. Levné dělníky tu už nehledejte."], "o": [["Co znamená, že TSMC vyrábí čipy „na zakázku“?", "Čip vymyslí jiná firma a TSMC ho pro ni vyrobí.", "TSMC prodává hotové mobily přes internet.", "TSMC čipy jen kupuje a prodává dál.", "Čipy se vyrábějí jen pro lidi z Tchaj-wanu."], ["Proč se Tchaj-wanu říká asijský tygr?", "Je malý a rychle zbohatl.", "Žijí tu volně tygři.", "Má největší armádu v Asii.", "Vyváží nejvíc ropy."], ["Co pomohlo Tchaj-wanu zbohatnout?", "vzdělaní lidé a vývoz", "ropa a uran", "velká pole s rýží", "zlaté doly"]]}, "15": {"t": ["V Jižní Koreji jezdí v továrnách nejvíc robotů na světě, když to přepočítáme na počet dělníků. Na každých osm dělníků připadá asi jeden robot. Lidé tu mají vysoké platy, a tak se firmám vyplatí nechat část práce strojům.", "Nejvíc země vydělá na vývozu čipů. Vyrábějí je firmy Samsung a SK Hynix. Samsung je i druhým největším prodejcem mobilů na světě, hned po Applu. Skoro všechnu ropu ale Korea musí dovážet."], "o": [["Proč mají korejské továrny tolik robotů?", "Dělníci jsou drazí, stroj vyjde levněji.", "Lidé v Koreji neumějí vyrábět složité věci.", "Roboty jim dává zadarmo Apple.", "Roboti pohánějí továrny místo ropy."], ["Na čem Jižní Korea vydělá při vývozu nejvíc?", "na čipech", "na ropě", "na rýži", "na tričkách"], ["Která firma prodala víc mobilů než Samsung?", "Apple", "TSMC", "BYD", "SK Hynix"]]}, "16": {"t": ["Toyota je největší automobilka světa. V roce 2025 prodala přes 11 milionů aut, víc než má Česko obyvatel. Vyrábět je pomáhá spousta robotů, víc jich má v továrnách jen Čína.", "Japonsko přitom skoro žádnou ropu nemá a téměř všechnu ji kupuje v cizině. Bohaté je díky tomu, co lidé umějí: vymyslet a přesně vyrobit složité věci. Na poli pracují jen asi 3 lidé ze 100 a práce je drahá."], "o": [["Japonsko nemá skoro žádnou ropu. Díky čemu je tedy bohaté?", "díky lidem, kteří umějí vyrábět složité věci", "díky levným dělníkům", "díky tomu, že většina lidí pracuje na poli", "díky prodeji ropy do ciziny"], ["Kolik aut prodala Toyota v roce 2025?", "víc, než je lidí v Česku", "asi tisíc", "méně než milion", "tolik, kolik je lidí v Číně"], ["Kolik lidí v Japonsku pracuje na poli?", "jen asi 3 ze 100", "skoro polovina", "sedm z deseti", "asi 42 ze 100"]]}};
+const NOVYCH = [3, 2, 2], CTECI_TREST = 6;   // kolik NOVÝCH států přečíst před 1. rokem v 1./2./3. byznysu; chyba = čekání 6, 12, 18 s
+const odemceno = new Set(); let textOtevren = false;
+const ctxt = c => `<div class="ctxt">${TEXTY[c].t.map(x => `<p>${x}</p>`).join("")}</div>`;
+const chybiPrecist = () => st.stat ? 0 : Math.max(0, st.treba - st.nove);
 const DALSI = {tricka: ["cipy", "ropa"], cipy: ["tricka", "ryze"], ropa: ["cipy", "tricka"], auta: ["pristav", "ryze"], ryze: ["cipy", "pristav"], pristav: ["tricka", "ryze"]};
 let serie = [], seriePokus = 1;
 const CPI = {1: 13, 2: 57, 3: 38, 4: 26, 5: 16, 6: 39, 7: 24, 8: 16, 9: 33, 10: 34, 11: 41, 12: 84, 13: 43, 14: 68, 15: 63, 16: 71};   // TI CPI 2025
@@ -761,8 +772,10 @@ for (const f of FAKTORY) $("pet").insertAdjacentHTML("beforeend", `<div class="f
 BKLIC.forEach((b, i) => { const t = document.createElement("button"); t.textContent = i + 1; t.onclick = () => zacni(b); $("cisla").appendChild(t); });
 $("los").onclick = () => zacni(BKLIC[Math.floor(Math.random() * BKLIC.length)]);
 function zacni(b, dalsi = false) {
-  if (!dalsi) { serie = []; konecCas = 0; ODP = null; }
-  st = novyStav(b); st.odp = {}; st.rv = {}; st.idx = serie.length; CHYTRY = {...MERITKO[b], mil: MERITKO[b].mil + rozhNej(b, st.idx).reduce((a, x) => a + x, 0)};
+  if (!dalsi) { serie = []; konecCas = 0; ODP = null; odemceno.clear(); }
+  st = novyStav(b); st.odp = {}; st.rv = {}; st.idx = serie.length; st.nove = 0; st.cteni = {n: 0, ok: 0}; st.treba = Math.min(NOVYCH[st.idx], 16 - odemceno.size);
+  $("bnove").textContent = st.idx ? `${st.treba} nových státech` : `${st.treba} státech`;
+  CHYTRY = {...MERITKO[b], mil: MERITKO[b].mil + rozhNej(b, st.idx).reduce((a, x) => a + x, 0)};
   const B = BYZNYSY[b];
   $("bpor").textContent = `Váš ${serie.length + 1}. byznys ze ${SERIE_N}` + (serie.length ? " – potřebuje jiné věci než ten minulý?" : "");
   $("bkarta").innerHTML = `<div class="ik">${B.ik}</div><h2>${BKLIC.indexOf(b) + 1}. ${B.nazev}</h2><p>${B.popis}</p><p class="pojem" style="font-size:.95em">📘 Cíl: co největší <b>zisk</b> = příjmy − <b>náklady</b> (mzdy, stroje, doprava).</p>`;
@@ -931,9 +944,7 @@ function rozhodnuti() {
 }
 
 // otázka o státě po každém roce: typ se střídá (město, měna, 1. a 2. fakt z karty); špatně = 4 s počkat a zkusit znovu
-const KVIZ_TYPY = ["mesto", "mena", "co0", "co1"], KVIZ_POKUTA = 3;
-// fakta, která platí i pro jiné státy (rýži pěstuje i Čína, Japonsko, Korea…; Jemen dováží většinu potravin; Japonsko má přes 35 mil. turistů) → nikdy jako špatná možnost
-const NE_JAKO_SPATNE = ["pěstuje hodně rýže", "málo půdy – dováží přes 90 % potravin", "IT a software (firmy TCS, Infosys)", "2. největší kontejnerový přístav světa", "hodně průmyslových robotů", "turistika – přes 35 mil. turistů (2024)", "ropa – polovina vývozu", "válka přes 10 let"];
+const KVIZ_TYPY = ["txt1", "mesto", "txt2", "mena"], KVIZ_POKUTA = 3;
 const mich = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
 function kvizStatu(dalsi) {
   const r = st.historie[st.historie.length - 1], c = r.stat, rok = r.rok;
@@ -945,19 +956,15 @@ function kvizStatu(dalsi) {
     let ot, spr, spatne;
     if (typ === "mesto") { ot = `Letíte podepsat smlouvu s vládou státu ${K[c].jm}. Do kterého města?`; spr = MESTO[c]; spatne = uniq(jine.map(x => MESTO[x]), spr); }
     else if (typ === "mena") { ot = `V jaké měně vyplácíte dělníky ve státě ${K[c].jm}?`; spr = MENA[c]; spatne = uniq(jine.map(x => MENA[x]), spr); }
-    else {   // fakt z karty; špatné možnosti jen ze států o 2+ stupně bohatství jinde (aby nebyly pravdivé i pro tenhle stát)
-      const i = typ === "co0" ? 0 : 1, kl = t => t.split(/[ –(]/)[0].toLowerCase();
-      ot = `Obchodní partner se ptá: co je pravda o státě ${K[c].jm}?`; spr = K[c].co[i];
-      spatne = uniq(jine.filter(x => Math.abs(K[x].b - K[c].b) >= 2).map(x => K[x].co[i]).filter(t => kl(t) !== kl(spr) && !NE_JAKO_SPATNE.includes(t)), spr);
-    }
+    else { const q = TEXTY[c].o[typ === "txt1" ? 1 : 2]; ot = q[0]; spr = q[1]; spatne = q.slice(2); }   // 15. 12.: z textu o státě
     st.kviz[rok] = {ot, spr, moz: mich([spr, ...spatne]), chyb: 0, hotovo: false};
   }
   const q = st.kviz[rok];
   faze = "kviz"; lista();
   $("panel").innerHTML = `<h2>Než půjdete dál: ${K[c].jm}</h2>
-    <div class="otazka" id="kvz"><b>❓ ${q.ot}</b>${q.moz.map((t, i) => `<button data-i="${i}">${t}</button>`).join("")}<div class="mala" id="kvzm">Kartu státu uvidíte až po chybě – vzpomeňte si. Špatný tip stojí ${KVIZ_POKUTA} mil. USD.</div></div>
-    <button class="tl" id="kkarta" ${q.chyb ? "" : 'style="display:none"'}>📋 Ukázat kartu státu</button><div id="kvzk"></div>`;
-  $("kkarta").onclick = () => { const s = K[c]; $("kvzk").innerHTML = `<div class="scard" style="margin-top:.5vh"><div><b>${s.jm}</b> · bohatství ${body(s.b)} · na poli ${s.zem}</div>
+    <div class="otazka" id="kvz"><b>❓ ${q.ot}</b>${q.moz.map((t, i) => `<button data-i="${i}">${t}</button>`).join("")}<div class="mala" id="kvzm">Vzpomeňte si, co jste četli. Text uvidíte až po chybě. Špatný tip stojí ${KVIZ_POKUTA} mil. USD.</div></div>
+    <button class="tl" id="kkarta" ${q.chyb ? "" : 'style="display:none"'}>📖 Ukázat text a kartu státu</button><div id="kvzk"></div>`;
+  $("kkarta").onclick = () => { const s = K[c]; $("kvzk").innerHTML = ctxt(c) + `<div class="scard" style="margin-top:.5vh"><div><b>${s.jm}</b> · bohatství ${body(s.b)} · na poli ${s.zem}</div>
     <div><b>Hlavní město:</b> ${MESTO[c]} · <b>Měna:</b> ${MENA[c]}</div><ul>${s.co.map(x => `<li>${x}</li>`).join("")}</ul></div>`; q.karta = true; $("kkarta").remove(); };
   document.querySelectorAll("#kvz button").forEach(b => b.onclick = () => {
     if (b.textContent === q.spr) {
@@ -972,12 +979,42 @@ function kvizStatu(dalsi) {
       if ($("kkarta")) $("kkarta").style.display = "";
       const zbyle = [...document.querySelectorAll("#kvz button")].filter(x => !x.disabled);
       zbyle.forEach(x => x.disabled = true);
-      let t = 4; $("kvzm").innerHTML = `❌ Ne – <b>−${KVIZ_POKUTA} mil. USD</b>. Podívejte se na kartu státu – znovu za ${t} s.`;
+      let t = 4; $("kvzm").innerHTML = `❌ Ne – <b>−${KVIZ_POKUTA} mil. USD</b>. Najděte to v textu – znovu za ${t} s.`;
       const iv = setInterval(() => { t--; if (!$("kvzm")) return clearInterval(iv);
-        if (t > 0) { $("kvzm").innerHTML = `❌ Ne – <b>−${KVIZ_POKUTA} mil. USD</b>. Podívejte se na kartu státu – znovu za ${t} s.`; return; }
+        if (t > 0) { $("kvzm").innerHTML = `❌ Ne – <b>−${KVIZ_POKUTA} mil. USD</b>. Najděte to v textu – znovu za ${t} s.`; return; }
         clearInterval(iv); zbyle.forEach(x => x.disabled = false); $("kvzm").textContent = "Zkuste to znovu."; }, 1000);
     }
   });
+}
+
+// tlačítka zamknout na n sekund a na prvním odpočítávat
+function cekej(tl, n, text) {
+  const puv = tl[0].textContent; tl.forEach(b => b.disabled = true);
+  const krok = () => { if (!tl[0].isConnected) return; if (n <= 0) { tl[0].textContent = puv; tl.forEach(b => b.disabled = false); return; }
+    tl[0].textContent = `${text} (${n} s)`; n--; setTimeout(krok, 1000); };
+  krok();
+}
+// text o státě + otázka; bez správné odpovědi se karta neotevře a stát nejde vybrat
+function ctiText(c) {
+  const q = TEXTY[c].o[0]; let chyb = 0;
+  $("panel").innerHTML = `<h2>${c}. ${STATY[c].jm} <span class="mala">🔒 přečtěte a odpovězte</span></h2>${ctxt(c)}
+    <div class="otazka" id="ctq"><b>❓ ${q[0]}</b><div id="ctm"></div><div class="mala" id="ctz">Odpověď nenajdete slovo od slova – musíte textu rozumět. Po chybě se čeká.</div></div>
+    ${st.stat ? '<div class="dole"><button class="tl" id="zpet">← Zpět</button></div>' : ""}`;
+  if (st.stat) $("zpet").onclick = () => zpetNaUdalost();
+  const box = $("ctm");
+  const kresli = () => { box.innerHTML = mich(q.slice(1)).map(t => `<button>${t}</button>`).join("");
+    box.querySelectorAll("button").forEach(b => b.onclick = () => {
+      box.querySelectorAll("button").forEach(x => x.disabled = true);
+      if (b.textContent === q[1]) {
+        b.classList.add("ok"); odemceno.add(c); precteno.add(c); st.nove++; st.cteni.n++; if (!chyb) st.cteni.ok++;
+        $("ctz").textContent = "✅ Správně – stát je odemčený."; setTimeout(() => { if (box.isConnected) klik(c); }, 900); return;
+      }
+      b.classList.add("ne"); let n = CTECI_TREST * ++chyb;
+      const krok = () => { if (!box.isConnected) return; if (n <= 0) { $("ctz").textContent = "Zkuste to znovu – možnosti se zamíchaly."; return kresli(); }
+        $("ctz").textContent = `❌ Ne. Přečtěte si text ještě jednou – znovu za ${n} s.`; n--; setTimeout(krok, 1000); };
+      krok();
+    }); };
+  kresli();
 }
 
 // rok
@@ -1006,7 +1043,8 @@ function zpetNaUdalost() {
   const q = OTAZKY[st.rok + "-" + st.b];
   if (q && st.odp[st.rok] === undefined) {
     $("zust").disabled = $("stehuj").disabled = true; if ($("rob")) $("rob").disabled = true;
-    document.querySelectorAll("#otz button").forEach(b => b.onclick = () => { st.odp[st.rok] = +b.dataset.i; tres = true; zpetNaUdalost(); tres = false; });
+    document.querySelectorAll("#otz button").forEach(b => b.onclick = () => { st.odp[st.rok] = +b.dataset.i; tres = true; zpetNaUdalost(); tres = false;
+      if (st.odp[st.rok] !== q[2]) cekej([$("zust"), $("stehuj")], 6, "Přečtěte si vysvětlení"); });
   }
 }
 // kolo 2 vylepšení (Gemini: žáci zapomenou, co měl stát, který četli před chvílí) → zápisník přečtených států
@@ -1020,7 +1058,7 @@ function vyberStatu(stehovani) {
   faze = "vyber"; pobidkaTed = false; karta = null; kresliMapu(); lista();
   $("panel").innerHTML = `<h2>Rok ${st.rok}${stehovani ? " – stěhování" : ""}</h2>
     <p style="margin:0">👈 Klikněte na mapě na stát, kde postavíte ${stehovani ? "novou " : ""}firmu.</p>
-    <div class="mala">Na listu máte tabulku se všemi státy.</div>
+    ${chybiPrecist() ? `<div class="pobidka">📖 Než začnete stavět, odemkněte ještě <b>${chybiPrecist()} ${chybiPrecist() === 1 ? "nový stát" : "nové státy"}</b>: přečtěte si text a odpovězte na otázku. Vybírejte ty, kde by se vašemu byznysu mohlo dařit.</div>` : ""}
     ${precteno.size || st.stat ? `<div style="margin-top:1vh"><b>Státy, které jste si už přečetli:</b>${zapisnik(null)}</div>` : ""}
     ${stehovani ? '<div class="dole"><button class="tl" id="zpet">← Zpět, nestěhovat</button></div>' : ""}`;
   if (stehovani) $("zpet").onclick = () => zpetNaUdalost();
@@ -1029,28 +1067,30 @@ function klik(c) {
   if (faze !== "vyber" || c === st.stat) return;
   oznaceny = c; duvody = duvody.slice(0, 2); kresliMapu();
   zavriKartu(); prohlednute.add(c); karta = {c, t: Date.now()};
+  if (!odemceno.has(c)) { karta = null; return ctiText(c); }
   const s = K[c];
   // Japonsko / Čína: nejdřív si přečíst aspoň 2 jiné státy (v této hře, karta otevřená aspoň 3 s)
   const jine = [...precteno].filter(x => !LAKAVE.includes(x)).length;
   const brzda = LAKAVE.includes(c) && jine < 2;
   if (brzda && !pobidkaTed) { pobidek++; pobidkaTed = true; }
   const zapJde = [...precteno].some(x => x !== c) || (st.stat && st.stat !== c), zapOn = zapJde && zapisOtevren;
-  $("panel").innerHTML = `<h2>${zapJde ? `<button class="zapbtn${zapOn ? " on" : ""}" id="zapb">📋 Zápisník</button>` : ""}${c}. ${s.jm} <span id="ctu" class="mala">${precteno.has(c) ? "✓ přečteno" : "⏳ čtete…"}</span></h2>
+  $("panel").innerHTML = `<h2>${zapJde ? `<button class="zapbtn${zapOn ? " on" : ""}" id="zapb">📋 Zápisník</button>` : ""}<button class="zapbtn${textOtevren ? " on" : ""}" id="txtb" style="margin-right:.4em">📖 Text</button>${c}. ${s.jm} <span id="ctu" class="mala">${precteno.has(c) ? "✓ přečteno" : "⏳ čtete…"}</span></h2>
     <div class="scard"><div><b>Bohatství (HDP na obyvatele):</b> ${body(s.b)} <span class="mala">Česko ${body(D.cesko_b)}</span></div>
     <div><b>V zemědělství:</b> ${s.zem} lidí · <b>Moře:</b> ${STATY[c].f[3] >= 4 ? "ano" : c === 3 ? "ne (Kaspické moře je uzavřené)" : "ne"}</div>
     <div><b>Hlavní město:</b> ${MESTO[c]} · <b>Měna:</b> ${MENA[c]}</div>
     <div><b>Poctivé úřady:</b> ${body(STATY[c].f[5])} <span class="mala">${URAD_SLOVY[STATY[c].f[5]]}</span> · <b>Obyvatel:</b> ${OBYV[c]}</div>
     <ul>${s.co.map(x => `<li>${x}</li>`).join("")}</ul></div>
-    ${zapOn ? zapisnik(c) : ""}${s.foto && !zapOn ? `<figure class="foto"><img src="${s.foto.src}" alt="${s.foto.popisek}"><figcaption>${s.foto.popisek} <span>· foto ${s.foto.autor}, ${s.foto.licence}, Wikimedia Commons</span></figcaption></figure>` : ""}
+    ${zapOn ? zapisnik(c) : ""}${textOtevren ? ctxt(c) : ""}${s.foto && !zapOn && !textOtevren ? `<figure class="foto"><img src="${s.foto.src}" alt="${s.foto.popisek}"><figcaption>${s.foto.popisek} <span>· foto ${s.foto.autor}, ${s.foto.licence}, Wikimedia Commons</span></figcaption></figure>` : ""}
     ${brzda ? `<div class="pobidka">👍 ${s.jm} je silný stát. Nejdřív ho porovnejte se <b>2 jinými státy</b> (${jine}/2).</div>` : ""}
     <div><b>Které 2 věci rozhodly?</b></div>
     <div class="duv">${FAKTORY.map(f => `<button data-k="${f.k}"><span class="ik">${f.ik}</span>${f.nazev}</button>`).join("")}</div>
     <div class="dole"><button class="tl hl" id="go" disabled>Postavit firmu a spustit rok ${st.rok} →</button>${st.stat ? '<button class="tl" id="zpet">← Zpět</button>' : ""}</div>`;
   if (st.stat) $("zpet").onclick = () => zpetNaUdalost();
   if ($("zapb")) $("zapb").onclick = () => { zapisOtevren = !zapisOtevren; const k0 = karta; klik(c); if (k0) karta = k0; };
-  const malo = () => !st.stat && precteno.size < MIN_CTENI;
+  $("txtb").onclick = () => { textOtevren = !textOtevren; const k0 = karta; klik(c); if (k0) karta = k0; };
+  const malo = () => chybiPrecist() > 0;
   const tl = () => { document.querySelectorAll(".duv button").forEach(b => b.classList.toggle("on", duvody.includes(b.dataset.k))); const chyba = document.querySelector(".duv button.ne"); $("go").disabled = !!chyba || duvody.length !== 2 || brzda || malo();
-    if (!chyba) $("go").textContent = malo() ? `Nejdřív si přečtěte aspoň ${MIN_CTENI} státy (${precteno.size}/${MIN_CTENI})` : `Postavit firmu a spustit rok ${st.rok} →`; };   // bez řádku navíc – panel na 590 px by přetekl
+    if (!chyba) $("go").textContent = malo() ? `Přečtěte si ještě ${chybiPrecist()} ${chybiPrecist() === 1 ? "nový stát" : "nové státy"} 📖` : `Postavit firmu a spustit rok ${st.rok} →`; };   // bez řádku navíc – panel na 590 px by přetekl
   document.querySelectorAll(".duv button").forEach(b => b.onclick = () => {
     const k = b.dataset.k;
     duvody = duvody.includes(k) ? duvody.filter(x => x !== k) : duvody.length < 2 ? [...duvody, k] : [duvody[1], k];
@@ -1292,7 +1332,7 @@ function souhrnText() {
   const sek = Math.round((konecCas - startCas) / 1000), cas = `${Math.floor(sek / 60)} min ${sek % 60} s`;
   // Gemini Neon: „detektor proklikání“ – méně než 20 s na rok nebo méně než polovina otázek o státech napoprvé
   const roku = serie.reduce((a, z) => a + z.st.historie.length, 0);
-  const proklik = () => [roku && sek / roku < 20 ? `${Math.round(sek / roku)} s na rok` : "", kq >= 4 && kqOk / kq <= 0.5 ? `otázky o státech napoprvé jen ${kqOk}/${kq}` : "", duvChyb >= 3 ? `${duvChyb}× zaškrtli věc, kterou stát nemá` : "", oq >= 4 && oqOk / oq < 0.5 ? `otázky k událostem napoprvé jen ${oqOk}/${oq}` : ""].filter(Boolean).join(" · ");
+  const proklik = () => [cn >= 4 && cOk / cn <= 0.5 ? `texty o státech napoprvé jen ${cOk}/${cn}` : "", roku && sek / roku < 20 ? `${Math.round(sek / roku)} s na rok` : "", kq >= 4 && kqOk / kq <= 0.5 ? `otázky o státech napoprvé jen ${kqOk}/${kq}` : "", duvChyb >= 3 ? `${duvChyb}× zaškrtli věc, kterou stát nemá` : "", oq >= 4 && oqOk / oq < 0.5 ? `otázky k událostem napoprvé jen ${oqOk}/${oq}` : ""].filter(Boolean).join(" · ");
   const sum = serie.reduce((a, z) => a + z.st.celkem, 0), sumM = serie.reduce((a, z) => a + z.mer.mil, 0);
   const tr1 = serie.reduce((a, z) => a + jakHrali(z.st).trefa1, 0), h = hodnoceni(sum, sumM, {trefa1: tr1});
   const J = BYZNYSY[jiny()], dve = ODP.dve1.filter(k => J.duvody.includes(k)).length;
@@ -1301,10 +1341,12 @@ function souhrnText() {
   let oq = 0, oqOk = 0; serie.forEach(z => Object.keys(z.st.odp || {}).forEach(k => { oq++; if (z.st.odp[k] === OTAZKY[k + "-" + z.b][2]) oqOk++; }));
   const gr = serie.filter(z => z.st.graf), grOk = gr.filter(z => z.st.graf.ok).length;
   let kq = 0, kqOk = 0, duvChyb = serie.reduce((a, z) => a + (z.st.duvChyb || 0), 0); serie.forEach(z => Object.values(z.st.kviz || {}).forEach(q => { kq++; if (!q.chyb) kqOk++; }));
+  const cn = serie.reduce((a, z) => a + z.st.cteni.n, 0), cOk = serie.reduce((a, z) => a + z.st.cteni.ok, 0);
   const cteno = serie.reduce((a, z) => a + z.precteno, 0), prohl = serie.reduce((a, z) => a + z.prohl, 0), pob = serie.reduce((a, z) => a + z.pobidek, 0);
   return [
     `INVESTOR V ASII – ${ODP.jmena}, ${ODP.trida} (dohraná hra č. ${ODP.pokus} v této záložce)`,
     ...(proklik() ? [`⚠ PODEZŘENÍ NA PROKLIKÁNÍ: ${proklik()}`] : []),
+    `ČTENÍ TEXTŮ: ${cOk} z ${cn} států pochopili napoprvé`,
     `RYCHLE: ${sum < 0 ? "krach" : h.pr + " %"} za ${serie.length} ${serie.length === 1 ? "byznys" : "byznysy"} · slovníček ${svT} · opakování ${opT} · důvody v 1. roce ${tr1}/${2 * serie.length} · otázky k událostem ${oqOk}/${oq} · otázky o státech ${kqOk}/${kq} napoprvé · čtení z grafu ${grOk}/${gr.length} · přenos na jiný byznys ${dve}/2 · přečtené karty: ${cteno} · ${cas}`,
     `Celkem: ${sum < 0 ? "−" + Math.abs(sum) : sum} mil. USD${sum < 0 ? "" : ` = ${h.pr} % nejlepšího možného výsledku`} → ${h.nazev}`,
     ``,
@@ -1319,7 +1361,7 @@ function souhrnText() {
     `• opakování (typy států z prezentace): ${op ? `${op.prvni} z ${op.n} správně napoprvé, hotovo na ${op.pokusu}. pokus` : "nedělali"}`,
     `• prohlédnuté karty států: ${prohl} (za všechny byznysy), z toho čtené aspoň 3 s: ${cteno}`,
     `• otázky „Co to pro vás znamená?“: ${oqOk} z ${oq} správně napoprvé`,
-    `• otázky o státu firmy (hlavní město, měna, fakta z karty) po každém roce: ${kqOk} z ${kq} správně napoprvé`,
+    `• otázky o státu firmy (hlavní město, měna, text o státě) po každém roce: ${kqOk} z ${kq} správně napoprvé`,
     `• čtení z grafu (ve kterém roce firma vydělala nejvíc): ${grOk} z ${gr.length} správně`,
     `• čas hry: ${cas}${pob ? ` · hra je ${pob}× poslala porovnat Japonsko / Čínu s jinými státy` : ""}`,
     ``,
